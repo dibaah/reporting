@@ -70,4 +70,19 @@ mark { background: var(--mark); color: var(--mark-text); border-radius: 3px; pad
 .kv div { font-size: 12.5px; } .kv b { color: var(--muted); font-weight: 600; margin-right: 6px; }
 .drawer-body { flex: 1; overflow: auto; padding: 0 10px 20px; }
 .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+.section-card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin: 12px; overflow: hidden; }
+.section-card h2 { margin: 0; padding: 10px 14px; font-size: 13px; background: var(--head-bg); }
+.section-card table { table-layout: fixed; }
+.section-card th, .section-card td { white-space: pre-wrap; }
+.section-card td:first-child { width: 20%; }
+.new-report-form { overflow: auto; padding: 16px 20px 24px; }
+.manual-header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.manual-header label, .manual-row label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
+.manual-header input, .manual-header select, .manual-row input, .manual-row textarea { width: 100%; border: 1px solid var(--line); border-radius: 5px; padding: 8px; background: var(--panel); color: var(--text); font: inherit; }
+.manual-section { border: 1px solid var(--line); border-radius: 6px; margin-top: 16px; overflow: hidden; }
+.manual-section h2 { margin: 0; padding: 9px 12px; background: var(--head-bg); font-size: 13px; }
+.manual-row { display: grid; grid-template-columns: 1fr 2fr 100px 90px 36px; gap: 8px; align-items: end; padding: 10px; border-top: 1px solid var(--line); }
+.manual-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+.btn.small { padding: 6px 9px; }
 @media (max-width: 700px) { main { padding: 14px; } .topbar { padding: 14px; } }
+@media (max-width: 700px) { .manual-header { grid-template-columns: 1fr; } .manual-row { grid-template-columns: 1fr 1fr; } }

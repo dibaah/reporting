@@ -77,6 +77,7 @@ function syncForm() {
   const isSearch = state.route === "search";
   $("#qField").hidden = !isSearch; $("#equipment").hidden = !isSearch; $("#partialWrap").hidden = !isSearch;
   $("#pageTitle").textContent = isSearch ? "REPORT SEARCH" : "REPORTS";
+  $("#newReport").hidden = isSearch;
   document.querySelectorAll("#menu a").forEach(a => a.classList.toggle("active", a.dataset.route === state.route));
 }
 function readForm() {
@@ -148,43 +149,101 @@ function pill(t) { return el("span", "pill", t); }
 
 // ---------------------------------------------------------------- one report, every line in its own row
 async function openReport(id, hitLineId) {
+  $("#newOverlay").hidden = true; $("#newDrawer").hidden = true;
   $("#overlay").hidden = false; $("#drawer").hidden = false;
-  $("#dTitle").textContent = "Loading…"; $("#dSub").textContent = ""; $("#dHeader").replaceChildren(); $("#dTable tbody").replaceChildren();
+  $("#dTitle").textContent = "Loading…"; $("#dSub").textContent = ""; $("#dHeader").replaceChildren(); $("#dSections").replaceChildren();
   try {
     const r = await api(`/api/reports/${id}`);
     $("#dTitle").textContent = `${r.report_type} report · ${r.report_date}${r.shift ? " · " + r.shift : ""}`;
-    $("#dSub").textContent = `${r.lines.length} lines · source: ${r.source.file_name} (${r.source.origin})`;
+    $("#dSub").textContent = `source: ${r.source.file_name} (${r.source.origin})`;
     const kv = $("#dHeader");
     Object.entries(r.header).forEach(([k, v]) => { if (v == null || v === "") return; const d = el("div"); d.append(el("b", "", k.replace(/_/g, " ")), document.createTextNode(String(v))); kv.appendChild(d); });
     r.warnings.forEach(w => { const d = el("div"); d.append(el("b", "", "warning"), document.createTextNode(w)); kv.appendChild(d); });
     kv.hidden = kv.children.length === 0;
-    const body = $("#dTable tbody");
-    let hitRow = null;
-    const sectionOrder = ["Oil Treatment", "Gas Treatment", "Utility Systems", "GTG & Power Plant", "Storage Tanks Levels", "Wells and MFs"];
-    const normalizeSection = value => {
-      const s = (value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      if (s.includes("oil treatment")) return "Oil Treatment";
-      if (s.includes("gas treatment")) return "Gas Treatment";
-      if (s.includes("utility system")) return "Utility Systems";
-      if (s.includes("gtg") || s.includes("power plant")) return "GTG & Power Plant";
-      if (s.includes("storage tank")) return "Storage Tanks Levels";
-      if (s.includes("well") || s.includes("mf")) return "Wells and MFs";
-      return value || "Other";
-    };
-    const lines = r.lines.filter(l => normalizeSection(l.section) !== "Crew").sort((a, b) => {
-      const ai = sectionOrder.indexOf(normalizeSection(a.section)); const bi = sectionOrder.indexOf(normalizeSection(b.section));
-      return (ai < 0 ? sectionOrder.length : ai) - (bi < 0 ? sectionOrder.length : bi) || a.line_no - b.line_no;
-    });
-    lines.forEach(l => {
-      const tr = el("tr", l.id === hitLineId ? "hit" : "");
-      tr.append(td(normalizeSection(l.section)), td(l.label), td(l.text), td(fmtNum(l.numeric_value), "num"), td(l.unit));
-      if (l.id === hitLineId) hitRow = tr;
-      body.appendChild(tr);
-    });
+    const order = ["CTEP", "Wells and MFs", "GTG & Power Plant", "Storage Tanks Levels", "Other"];
+    const groups = new Map(order.map(name => [name, []]));
+    for (const line of r.lines) {
+      const raw = (line.section || "").toLowerCase();
+      if (raw === "crew") continue;
+      let section = raw.includes("activity") || (line.label || "").toLowerCase() === "activity" || raw.includes("gas treatment")
+        ? "CTEP"
+        : raw.includes("well") ? "Wells and MFs"
+        : raw.includes("gtg") || raw.includes("power plant") ? "GTG & Power Plant"
+        : raw.includes("storage tank") ? "Storage Tanks Levels" : "Other";
+      const other = section === "Other";
+      const item = other ? "" : line.extra?.item_no != null ? String(line.extra.item_no) : (line.label === "Activity" ? "" : line.label || "");
+      const remarks = other
+        ? [line.label, line.text].filter(Boolean).join(": ")
+        : line.text || "";
+      groups.get(section).push({ line, item, remarks });
+    }
+    let visibleCount = 0, hitRow = null;
+    for (const section of order) {
+      const rows = groups.get(section);
+      if (!rows.length) continue;
+      const card = el("section", "section-card"); card.appendChild(el("h2", "", section));
+      const table = el("table"), head = el("thead"), hr = el("tr");
+      ["Item", "Remarks", "Value", "Unit"].forEach(c => hr.appendChild(el("th", "", c)));
+      head.appendChild(hr); table.appendChild(head);
+      const body = el("tbody");
+      for (const row of rows) {
+        const tr = el("tr", row.line.id === hitLineId ? "hit" : "");
+        tr.append(td(row.item), td(row.remarks), td(fmtNum(row.line.numeric_value), "num"), td(row.line.unit));
+        if (row.line.id === hitLineId) hitRow = tr;
+        body.appendChild(tr); visibleCount++;
+      }
+      table.appendChild(body); card.appendChild(table); $("#dSections").appendChild(card);
+    }
+    $("#dSub").textContent = `${visibleCount} items · source: ${r.source.file_name} (${r.source.origin})`;
     if (hitRow) hitRow.scrollIntoView({ block: "center" });
   } catch (e) { $("#dTitle").textContent = "Cannot open report"; $("#dSub").textContent = e.message; }
 }
 function closeReport() { $("#overlay").hidden = true; $("#drawer").hidden = true; }
+
+const MANUAL_SECTIONS = ["CTEP", "Wells and MFs", "GTG & Power Plant", "Storage Tanks Levels", "Other"];
+function addManualRow(section, holder) {
+  const row = el("div", "manual-row"); row.dataset.section = section;
+  const field = (title, name, type = "text") => {
+    const label = el("label", "", title), input = type === "textarea" ? el("textarea") : el("input");
+    input.name = name; if (type !== "textarea") input.type = type;
+    if (type === "number") input.step = "any";
+    if (section === "Other" && name === "item") { input.disabled = true; input.placeholder = "—"; }
+    label.appendChild(input); row.appendChild(label);
+  };
+  field("Item", "item"); field("Remarks", "remarks", "textarea"); field("Value", "value", "number"); field("Unit", "unit");
+  const remove = el("button", "btn small", "×"); remove.type = "button"; remove.title = "Remove row"; remove.onclick = () => row.remove(); row.appendChild(remove);
+  holder.appendChild(row);
+}
+function initManualForm() {
+  const root = $("#manualSections"); root.replaceChildren();
+  for (const section of MANUAL_SECTIONS) {
+    const box = el("section", "manual-section"); box.appendChild(el("h2", "", section));
+    const rows = el("div"); box.appendChild(rows); addManualRow(section, rows);
+    const add = el("button", "btn small", "Add line"); add.type = "button"; add.onclick = () => addManualRow(section, rows); box.appendChild(add);
+    root.appendChild(box);
+  }
+}
+function openNewReport() {
+  closeReport(); $("#newForm").reset(); $("#newError").textContent = ""; initManualForm();
+  $("#newOverlay").hidden = false; $("#newDrawer").hidden = false;
+}
+function closeNewReport() { $("#newOverlay").hidden = true; $("#newDrawer").hidden = true; }
+async function saveManualReport(event) {
+  event.preventDefault(); $("#newError").textContent = "";
+  const form = new FormData($("#newForm"));
+  const lines = [...$("#manualSections").querySelectorAll(".manual-row")].map(row => {
+    const get = name => row.querySelector(`[name="${name}"]`)?.value?.trim() || "";
+    const rawValue = get("value");
+    return { section: row.dataset.section, item: get("item"), remarks: get("remarks"), value: rawValue ? Number(rawValue) : null, unit: get("unit") };
+  }).filter(line => line.item || line.remarks || line.value !== null);
+  const payload = { doc_no: form.get("doc_no").trim(), report_date: form.get("report_date"), shift: form.get("shift"),
+                    supervisor: form.get("supervisor").trim(), ccr_members: form.get("ccr_members").trim(),
+                    site_members: form.get("site_members").trim(), lines };
+  try {
+    const result = await api("/api/reports", {}, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    closeNewReport(); await run(); await openReport(result.id);
+  } catch (error) { $("#newError").textContent = error.message; }
+}
 
 // ---------------------------------------------------------------- wiring
 function init() {
@@ -196,8 +255,10 @@ function init() {
   $("#filters").addEventListener("keydown", e => { if (e.key === "Enter") $("#go").click(); });
   $("#type").onchange = () => $("#go").click();
   $("#overlay").onclick = closeReport; $("#dClose").onclick = closeReport;
+  $("#newReport").onclick = openNewReport; $("#newOverlay").onclick = closeNewReport; $("#newClose").onclick = closeNewReport;
+  $("#newForm").addEventListener("submit", saveManualReport);
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") closeReport();
+    if (e.key === "Escape") { closeReport(); closeNewReport(); }
     if (e.key === "/" && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) { e.preventDefault(); $("#q").focus(); }
   });
   window.addEventListener("hashchange", () => { readHash(); run(); });

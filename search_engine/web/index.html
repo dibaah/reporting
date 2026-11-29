@@ -23,7 +23,7 @@
   </nav>
 
   <main>
-    <div class="page-head"><h1 id="pageTitle">REPORT SEARCH</h1><span class="muted" id="coverage"></span></div>
+    <div class="page-head"><h1 id="pageTitle">REPORT SEARCH</h1><span class="muted" id="coverage"></span><button id="newReport" class="btn primary" hidden>New Report</button></div>
     <section class="cards" id="cards"></section>
 
     <section class="panel filters" id="filters">
@@ -51,7 +51,20 @@
   <aside id="drawer" class="drawer" hidden aria-label="Report">
     <div class="drawer-head"><div><div id="dTitle" class="drawer-title"></div><div id="dSub" class="muted"></div></div><button id="dClose" class="icon-btn" aria-label="Close">✕</button></div>
     <div id="dHeader" class="kv"></div>
-    <div class="table-wrap drawer-body"><table id="dTable"><thead><tr><th>Section</th><th>Item</th><th>Remarks</th><th>Value</th><th>Unit</th></tr></thead><tbody></tbody></table></div>
+    <div id="dSections" class="drawer-body"></div>
+  </aside>
+  <div id="newOverlay" class="overlay" hidden></div>
+  <aside id="newDrawer" class="drawer" hidden aria-label="New Report">
+    <div class="drawer-head"><div><div class="drawer-title">New 12H Report</div><div class="muted">Enter the shift report using the CTEP template.</div></div><button id="newClose" class="icon-btn" aria-label="Close">✕</button></div>
+    <form id="newForm" class="new-report-form">
+      <div class="manual-header">
+        <label>Doc Number<input name="doc_no" required></label><label>Report Date<input name="report_date" type="date" required></label>
+        <label>Shift Interval<select name="shift"><option>Day</option><option>Night</option></select></label><label>Shift Supervisor<input name="supervisor" required></label>
+        <label>CCR Members<input name="ccr_members"></label><label>Site Members<input name="site_members"></label>
+      </div>
+      <div id="manualSections"></div>
+      <div class="manual-actions"><span id="newError" class="status error"></span><button class="btn primary" type="submit">Save Report</button></div>
+    </form>
   </aside>
   <script src="/static/app.js"></script>
 </body>

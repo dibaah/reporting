@@ -9,18 +9,22 @@ contract below is what the Report plugin will offer inside that dashboard.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 from datetime import date
 from pathlib import Path
-from typing import Iterator
+from typing import Iterator, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from pydantic import BaseModel
 
 from database.db import get_engine
-from database.models import AlertEvent, ExpectedReport, Report, ReportLine, ReportMetric
+from database.models import AlertEvent, ExpectedReport, Report, ReportLine, ReportMetric, ReportTemplate, ReportType, SourceFile
 
 from .service import (
     SearchFilters, get_context, get_report, get_report_types, get_stats, list_reports, search,
@@ -29,6 +33,24 @@ from .service import (
 WEB_DIR = Path(__file__).parent / "web"
 
 app = FastAPI(title="Report Intelligence", version="0.4.0")
+
+
+class ManualLine(BaseModel):
+    section: Literal["CTEP", "Wells and MFs", "GTG & Power Plant", "Storage Tanks Levels", "Other"]
+    item: str = ""
+    remarks: str = ""
+    value: float | None = None
+    unit: str = ""
+
+
+class ManualReport(BaseModel):
+    doc_no: str
+    report_date: date
+    shift: Literal["Day", "Night"]
+    supervisor: str
+    ccr_members: str = ""
+    site_members: str = ""
+    lines: list[ManualLine]
 
 
 def get_session() -> Iterator[Session]:
@@ -92,6 +114,42 @@ def api_report(report_id: int, s: Session = Depends(get_session)) -> dict:
     if rep is None:
         raise HTTPException(404, "report not found")
     return rep
+
+
+@app.post("/api/reports", status_code=201)
+def api_create_report(data: ManualReport, s: Session = Depends(get_session)) -> dict:
+    if not data.doc_no.strip() or not data.supervisor.strip():
+        raise HTTPException(422, "Doc Number and Shift Supervisor are required")
+    lines = [line for line in data.lines if line.item.strip() or line.remarks.strip() or line.value is not None]
+    if not lines:
+        raise HTTPException(422, "Enter at least one report line")
+    rt = s.scalar(select(ReportType).where(ReportType.name == "12H"))
+    if rt is None:
+        raise HTTPException(422, "Report type 12H is not configured")
+    template = s.scalar(select(ReportTemplate).where(ReportTemplate.report_type_id == rt.id,
+                                                      ReportTemplate.parser_name == "ctep_shift_report"))
+    payload = data.model_dump(mode="json")
+    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    sf = SourceFile(origin="archive", file_name=f"{data.doc_no.strip()}.manual", sha256=digest, status="parsed")
+    s.add(sf)
+    s.flush()
+    report = Report(report_type_id=rt.id, template_id=template.id if template else None,
+                    source_file_id=sf.id, report_date=data.report_date, shift=data.shift,
+                    header={"doc_no": data.doc_no.strip(), "supervisor": data.supervisor.strip(),
+                            "ccr_members": data.ccr_members.strip(), "site_members": data.site_members.strip(),
+                            "manual_entry": True})
+    report.lines = [ReportLine(line_no=i, section=line.section, label=line.item.strip() or None,
+                               text=line.remarks.strip() or None, numeric_value=line.value,
+                               unit=line.unit.strip() or None) for i, line in enumerate(lines, 1)]
+    s.add(report)
+    try:
+        s.commit()
+    except IntegrityError as exc:
+        s.rollback()
+        if "source_files_sha256_key" in str(exc.orig):
+            raise HTTPException(409, "This manual report was already entered")
+        raise
+    return {"id": report.id}
 
 
 @app.delete("/api/reports/{report_id}")
