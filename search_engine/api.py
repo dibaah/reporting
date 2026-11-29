@@ -24,7 +24,7 @@ from sqlalchemy.exc import IntegrityError
 from pydantic import BaseModel
 
 from database.db import get_engine
-from database.models import AlertEvent, ExpectedReport, Report, ReportLine, ReportMetric, ReportTemplate, ReportType, SourceFile
+from database.models import AppSetting, AlertEvent, ExpectedReport, Report, ReportLine, ReportMetric, ReportTemplate, ReportType, SourceFile
 
 from .service import (
     SearchFilters, get_context, get_report, get_report_types, get_stats, list_reports, search,
@@ -36,7 +36,7 @@ app = FastAPI(title="Report Intelligence", version="0.4.0")
 
 
 class ManualLine(BaseModel):
-    section: Literal["CTEP", "Wells and MFs", "GTG & Power Plant", "Storage Tanks Levels", "Other"]
+    section: Literal["Report Activity", "GTG & Power Plant", "Storage Tanks Levels", "Other"]
     item: str = ""
     remarks: str = ""
     value: float | None = None
@@ -44,13 +44,31 @@ class ManualLine(BaseModel):
 
 
 class ManualReport(BaseModel):
-    doc_no: str
+    report_type: Literal["12H"] = "12H"
     report_date: date
-    shift: Literal["Day", "Night"]
+    shift_interval: Literal["Day", "Night"]
+    crew_shift: Literal["A", "B", "C"]
     supervisor: str
     ccr_members: str = ""
     site_members: str = ""
     lines: list[ManualLine]
+
+
+class ShiftPreset(BaseModel):
+    crew_shift: Literal["A", "B", "C"]
+    supervisor: str = ""
+    ccr_members: str = ""
+    site_members: str = ""
+
+
+def _shift_presets(s: Session) -> list[dict]:
+    row = s.get(AppSetting, "shift_presets")
+    if row and row.value:
+        try:
+            return json.loads(row.value)
+        except json.JSONDecodeError:
+            pass
+    return [ShiftPreset(crew_shift=letter).model_dump() for letter in "ABC"]
 
 
 def get_session() -> Iterator[Session]:
@@ -75,6 +93,27 @@ def stats(s: Session = Depends(get_session)) -> dict:
 @app.get("/api/report-types")
 def report_types(s: Session = Depends(get_session)) -> list[dict]:
     return get_report_types(s)
+
+
+@app.get("/api/settings/shift-presets")
+def api_shift_presets(s: Session = Depends(get_session)) -> list[dict]:
+    return _shift_presets(s)
+
+
+@app.put("/api/settings/shift-presets")
+def api_save_shift_presets(presets: list[ShiftPreset], s: Session = Depends(get_session)) -> dict:
+    by_shift = {item.crew_shift: item for item in presets}
+    if len(by_shift) != 3:
+        raise HTTPException(422, "Provide one preset for each crew shift A, B and C")
+    value = json.dumps([by_shift[x].model_dump() for x in "ABC"], ensure_ascii=False)
+    row = s.get(AppSetting, "shift_presets")
+    if row is None:
+        row = AppSetting(key="shift_presets", value=value, description="Default supervisor and crew members for each operating crew shift")
+        s.add(row)
+    else:
+        row.value = value
+    s.commit()
+    return {"saved": True}
 
 
 @app.get("/api/search")
@@ -118,8 +157,8 @@ def api_report(report_id: int, s: Session = Depends(get_session)) -> dict:
 
 @app.post("/api/reports", status_code=201)
 def api_create_report(data: ManualReport, s: Session = Depends(get_session)) -> dict:
-    if not data.doc_no.strip() or not data.supervisor.strip():
-        raise HTTPException(422, "Doc Number and Shift Supervisor are required")
+    if not data.supervisor.strip():
+        raise HTTPException(422, "Shift Supervisor is required")
     lines = [line for line in data.lines if line.item.strip() or line.remarks.strip() or line.value is not None]
     if not lines:
         raise HTTPException(422, "Enter at least one report line")
@@ -128,14 +167,18 @@ def api_create_report(data: ManualReport, s: Session = Depends(get_session)) -> 
         raise HTTPException(422, "Report type 12H is not configured")
     template = s.scalar(select(ReportTemplate).where(ReportTemplate.report_type_id == rt.id,
                                                       ReportTemplate.parser_name == "ctep_shift_report"))
+    doc_no = f"CWRS-{data.report_date:%Y%m%d}{'D' if data.shift_interval == 'Day' else 'N'}"
+    if s.scalar(select(Report.id).where(Report.header["doc_no"].astext == doc_no)):
+        raise HTTPException(409, f"Report {doc_no} already exists")
     payload = data.model_dump(mode="json")
+    payload["doc_no"] = doc_no
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
-    sf = SourceFile(origin="archive", file_name=f"{data.doc_no.strip()}.manual", sha256=digest, status="parsed")
+    sf = SourceFile(origin="archive", file_name=f"{doc_no}.manual", sha256=digest, status="parsed")
     s.add(sf)
     s.flush()
     report = Report(report_type_id=rt.id, template_id=template.id if template else None,
-                    source_file_id=sf.id, report_date=data.report_date, shift=data.shift,
-                    header={"doc_no": data.doc_no.strip(), "supervisor": data.supervisor.strip(),
+                    source_file_id=sf.id, report_date=data.report_date, shift=data.shift_interval,
+                    header={"doc_no": doc_no, "supervisor": data.supervisor.strip(), "crew_shift": data.crew_shift,
                             "ccr_members": data.ccr_members.strip(), "site_members": data.site_members.strip(),
                             "manual_entry": True})
     report.lines = [ReportLine(line_no=i, section=line.section, label=line.item.strip() or None,
@@ -149,7 +192,31 @@ def api_create_report(data: ManualReport, s: Session = Depends(get_session)) -> 
         if "source_files_sha256_key" in str(exc.orig):
             raise HTTPException(409, "This manual report was already entered")
         raise
-    return {"id": report.id}
+    return {"id": report.id, "doc_no": doc_no}
+
+
+@app.put("/api/reports/{report_id}")
+def api_update_report(report_id: int, data: ManualReport, s: Session = Depends(get_session)) -> dict:
+    report = s.get(Report, report_id)
+    if report is None:
+        raise HTTPException(404, "report not found")
+    if not data.supervisor.strip():
+        raise HTTPException(422, "Shift Supervisor is required")
+    lines = [line for line in data.lines if line.item.strip() or line.remarks.strip() or line.value is not None]
+    if not lines:
+        raise HTTPException(422, "Enter at least one report line")
+    doc_no = f"CWRS-{data.report_date:%Y%m%d}{'D' if data.shift_interval == 'Day' else 'N'}"
+    if s.scalar(select(Report.id).where(Report.header["doc_no"].astext == doc_no, Report.id != report_id)):
+        raise HTTPException(409, f"Report {doc_no} already exists")
+    report.report_date, report.shift = data.report_date, data.shift_interval
+    report.header = {**(report.header or {}), "doc_no": doc_no, "supervisor": data.supervisor.strip(),
+                     "crew_shift": data.crew_shift, "ccr_members": data.ccr_members.strip(),
+                     "site_members": data.site_members.strip(), "manual_entry": True}
+    report.lines = [ReportLine(line_no=i, section=line.section, label=line.item.strip() or None,
+                               text=line.remarks.strip() or None, numeric_value=line.value,
+                               unit=line.unit.strip() or None) for i, line in enumerate(lines, 1)]
+    s.commit()
+    return {"id": report_id, "doc_no": doc_no}
 
 
 @app.delete("/api/reports/{report_id}")
@@ -157,6 +224,7 @@ def api_delete_report(report_id: int, s: Session = Depends(get_session)) -> dict
     rep = s.get(Report, report_id)
     if rep is None:
         raise HTTPException(404, "report not found")
+    manual_source = s.get(SourceFile, rep.source_file_id) if (rep.header or {}).get("manual_entry") else None
     line_ids = select(ReportLine.id).where(ReportLine.report_id == report_id)
     s.execute(delete(AlertEvent).where(AlertEvent.report_line_id.in_(line_ids)))
     s.execute(delete(AlertEvent).where(AlertEvent.report_id == report_id))
@@ -164,6 +232,9 @@ def api_delete_report(report_id: int, s: Session = Depends(get_session)) -> dict
     s.execute(delete(ReportMetric).where(ReportMetric.report_id == report_id))
     s.execute(delete(ReportLine).where(ReportLine.report_id == report_id))
     s.delete(rep)
+    s.flush()
+    if manual_source is not None:
+        s.delete(manual_source)
     s.commit()
     return {"deleted": report_id}
 

@@ -74,7 +74,13 @@ mark { background: var(--mark); color: var(--mark-text); border-radius: 3px; pad
 .section-card h2 { margin: 0; padding: 10px 14px; font-size: 13px; background: var(--head-bg); }
 .section-card table { table-layout: fixed; }
 .section-card th, .section-card td { white-space: pre-wrap; }
-.section-card td:first-child { width: 20%; }
+.section-report-activity td:first-child { width: 7%; }
+.section-report-activity td:nth-child(2) { width: 93%; }
+.section-report-activity h2 { color: #fff; background: #3f4f8a; font-size: 16px; letter-spacing: .3px; }
+.section-gtg-power-plant h2 { color: #176b5b; background: #e0f2ee; font-size: 15px; }
+.section-storage-tanks-levels h2 { color: #725313; background: #f7efd9; font-size: 15px; }
+.section-other h2 { color: #75443e; background: #f5e7e4; font-size: 15px; }
+.report-nav { display: flex; align-items: center; gap: 6px; }
 .new-report-form { overflow: auto; padding: 16px 20px 24px; }
 .manual-header { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .manual-header label, .manual-row label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
@@ -83,6 +89,9 @@ mark { background: var(--mark); color: var(--mark-text); border-radius: 3px; pad
 .manual-section h2 { margin: 0; padding: 9px 12px; background: var(--head-bg); font-size: 13px; }
 .manual-row { display: grid; grid-template-columns: 1fr 2fr 100px 90px 36px; gap: 8px; align-items: end; padding: 10px; border-top: 1px solid var(--line); }
 .manual-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+.preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+.preset-grid label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 12px; }
+.preset-grid textarea { min-height: 64px; resize: vertical; border: 1px solid var(--line); border-radius: 5px; padding: 8px; background: var(--panel); color: var(--text); font: inherit; }
 .btn.small { padding: 6px 9px; }
 @media (max-width: 700px) { main { padding: 14px; } .topbar { padding: 14px; } }
-@media (max-width: 700px) { .manual-header { grid-template-columns: 1fr; } .manual-row { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) { .manual-header { grid-template-columns: 1fr; } .manual-row { grid-template-columns: 1fr 1fr; } .preset-grid { grid-template-columns: 1fr; } .report-nav .btn { padding: 5px; } }

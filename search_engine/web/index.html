@@ -19,7 +19,7 @@
     <a href="#/search" data-route="search">Search</a>
     <a href="#/reports" data-route="reports">Reports</a>
     <span class="disabled" title="Coming in a later phase">Alerts</span>
-    <span class="disabled" title="Coming in a later phase">Settings</span>
+    <a href="#/settings" data-route="settings">Settings</a>
   </nav>
 
   <main>
@@ -40,16 +40,20 @@
       <button id="clear" class="btn">Clear</button>
     </section>
 
-    <section class="panel results">
+    <section class="panel results" id="results">
       <div id="status" class="status"></div>
       <div class="table-wrap"><table id="table"><thead></thead><tbody></tbody></table></div>
       <div class="pager"><button id="prev" class="btn" disabled>Previous</button><span id="pageInfo" class="muted"></span><button id="next" class="btn" disabled>Next</button></div>
+    </section>
+    <section id="settingsPanel" class="panel" hidden>
+      <h2>Shift defaults</h2><p class="muted">Set the default supervisor and crew lists for Shift A, B and C.</p>
+      <form id="settingsForm"><div id="presetRows"></div><div class="manual-actions"><span id="settingsStatus" class="status"></span><button class="btn primary" type="submit">Save Settings</button></div></form>
     </section>
   </main>
 
   <div id="overlay" class="overlay" hidden></div>
   <aside id="drawer" class="drawer" hidden aria-label="Report">
-    <div class="drawer-head"><div><div id="dTitle" class="drawer-title"></div><div id="dSub" class="muted"></div></div><button id="dClose" class="icon-btn" aria-label="Close">✕</button></div>
+    <div class="drawer-head"><div><div id="dTitle" class="drawer-title"></div><div id="dSub" class="muted"></div></div><div class="report-nav"><button id="reportPrev" class="btn small">Previous</button><button id="reportNext" class="btn small">Next</button><button id="editReport" class="btn small">Edit</button><button id="dClose" class="icon-btn" aria-label="Close">✕</button></div></div>
     <div id="dHeader" class="kv"></div>
     <div id="dSections" class="drawer-body"></div>
   </aside>
@@ -58,8 +62,10 @@
     <div class="drawer-head"><div><div class="drawer-title">New 12H Report</div><div class="muted">Enter the shift report using the CTEP template.</div></div><button id="newClose" class="icon-btn" aria-label="Close">✕</button></div>
     <form id="newForm" class="new-report-form">
       <div class="manual-header">
-        <label>Doc Number<input name="doc_no" required></label><label>Report Date<input name="report_date" type="date" required></label>
-        <label>Shift Interval<select name="shift"><option>Day</option><option>Night</option></select></label><label>Shift Supervisor<input name="supervisor" required></label>
+        <label>Report Type<select name="report_type"><option value="12H">12H</option><option value="Biweekly" disabled>Biweekly (template pending)</option><option value="Monthly" disabled>Monthly (template pending)</option></select></label>
+        <label>Doc No.<input name="doc_no" readonly placeholder="Generated from date and interval"></label><label>Report Date<input name="report_date" type="date" required></label>
+        <label>Shift Interval<select name="shift_interval"><option>Day</option><option>Night</option></select></label><label>Crew Shift<select name="crew_shift"><option>A</option><option>B</option><option>C</option></select></label>
+        <label>Shift Supervisor<input name="supervisor" required></label>
         <label>CCR Members<input name="ccr_members"></label><label>Site Members<input name="site_members"></label>
       </div>
       <div id="manualSections"></div>

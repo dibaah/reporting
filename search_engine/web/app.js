@@ -5,6 +5,7 @@
 const $ = (s, el = document) => el.querySelector(s);
 const PAGE = 25;
 let state = { route: "search", q: "", type: "", from: "", to: "", equipment: "", partial: false, offset: 0 };
+let visibleReportIds = [], currentReportId = null, currentReportData = null, editingReportId = null, shiftPresets = [];
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -61,7 +62,7 @@ async function loadCards() {
 function readHash() {
   const [path, query = ""] = location.hash.replace(/^#\/?/, "").split("?");
   const p = new URLSearchParams(query);
-  state = { route: path === "reports" ? "reports" : "search", q: p.get("q") || "", type: p.get("type") || "", from: p.get("from") || "",
+  state = { route: path === "reports" ? "reports" : path === "settings" ? "settings" : "search", q: p.get("q") || "", type: p.get("type") || "", from: p.get("from") || "",
             to: p.get("to") || "", equipment: p.get("equipment") || "", partial: p.get("partial") === "1", offset: parseInt(p.get("offset") || "0", 10) || 0 };
 }
 function writeHash() {
@@ -74,10 +75,12 @@ function writeHash() {
 function syncForm() {
   $("#q").value = state.q; $("#type").value = state.type; $("#from").value = state.from; $("#to").value = state.to;
   $("#equipment").value = state.equipment; $("#partial").checked = state.partial;
-  const isSearch = state.route === "search";
+  const isSearch = state.route === "search", isSettings = state.route === "settings";
   $("#qField").hidden = !isSearch; $("#equipment").hidden = !isSearch; $("#partialWrap").hidden = !isSearch;
-  $("#pageTitle").textContent = isSearch ? "REPORT SEARCH" : "REPORTS";
-  $("#newReport").hidden = isSearch;
+  $("#filters").hidden = isSettings; $("#results").hidden = isSettings; $("#cards").hidden = isSettings;
+  $("#settingsPanel").hidden = !isSettings;
+  $("#pageTitle").textContent = isSearch ? "REPORT SEARCH" : isSettings ? "SETTINGS" : "REPORTS";
+  $("#newReport").hidden = isSearch || isSettings;
   document.querySelectorAll("#menu a").forEach(a => a.classList.toggle("active", a.dataset.route === state.route));
 }
 function readForm() {
@@ -90,9 +93,9 @@ function setStatus(text, error) { const s = $("#status"); s.textContent = text |
 function setHead(cols) { const h = $("#table thead"); h.replaceChildren(); const r = el("tr"); cols.forEach(c => r.appendChild(el("th", "", c))); h.appendChild(r); }
 
 async function run() {
-  writeHash(); syncForm(); loadCards();
+  writeHash(); syncForm(); if (state.route !== "settings") loadCards();
   setStatus("Loading…");
-  try { state.route === "search" ? await runSearch() : await runReports(); }
+  try { if (state.route === "search") await runSearch(); else if (state.route === "reports") await runReports(); else await runSettings(); }
   catch (e) { setStatus(e.message, true); $("#table tbody").replaceChildren(); $("#pageInfo").textContent = ""; }
 }
 function pager(count, hasMore) {
@@ -107,6 +110,7 @@ async function runSearch() {
   const page = await api("/api/search", { q: state.q, type: state.type, from: state.from, to: state.to, equipment: state.equipment,
                                           mode: state.partial ? "partial" : "fulltext", limit: PAGE, offset: state.offset });
   const body = $("#table tbody"); body.replaceChildren();
+  visibleReportIds = [...new Set(page.hits.map(h => h.report_id))];
   if (!state.q && !state.type && !state.from && !state.to && !state.equipment) { setStatus("Type a keyword, or pick a type or date range."); }
   else setStatus(page.hits.length ? "" : "No matches. Try “Partial / typos”, fewer words, or a wider date range.");
   page.hits.forEach(h => {
@@ -125,6 +129,7 @@ async function runReports() {
   setHead(cols);
   const page = await api("/api/reports", { type: state.type, from: state.from, to: state.to, limit: PAGE, offset: state.offset });
   const body = $("#table tbody"); body.replaceChildren();
+  visibleReportIds = page.reports.map(r => r.id);
   setStatus(page.reports.length ? "" : "No reports found for this selection.");
   page.reports.forEach(r => {
     const tr = el("tr", "clickable");
@@ -151,80 +156,169 @@ function pill(t) { return el("span", "pill", t); }
 async function openReport(id, hitLineId) {
   $("#newOverlay").hidden = true; $("#newDrawer").hidden = true;
   $("#overlay").hidden = false; $("#drawer").hidden = false;
+  currentReportId = id; updateReportNav();
   $("#dTitle").textContent = "Loading…"; $("#dSub").textContent = ""; $("#dHeader").replaceChildren(); $("#dSections").replaceChildren();
   try {
     const r = await api(`/api/reports/${id}`);
+    currentReportData = r;
     $("#dTitle").textContent = `${r.report_type} report · ${r.report_date}${r.shift ? " · " + r.shift : ""}`;
     $("#dSub").textContent = `source: ${r.source.file_name} (${r.source.origin})`;
     const kv = $("#dHeader");
-    Object.entries(r.header).forEach(([k, v]) => { if (v == null || v === "") return; const d = el("div"); d.append(el("b", "", k.replace(/_/g, " ")), document.createTextNode(String(v))); kv.appendChild(d); });
-    r.warnings.forEach(w => { const d = el("div"); d.append(el("b", "", "warning"), document.createTextNode(w)); kv.appendChild(d); });
+    [["Shift Supervisor", r.header.supervisor], ["CCR Members", r.header.ccr_members], ["Site Members", r.header.site_members]]
+      .forEach(([k, v]) => { if (!v) return; const d = el("div"); d.append(el("b", "", k), document.createTextNode(String(v))); kv.appendChild(d); });
     kv.hidden = kv.children.length === 0;
-    const order = ["CTEP", "Wells and MFs", "GTG & Power Plant", "Storage Tanks Levels", "Other"];
-    const groups = new Map(order.map(name => [name, []]));
-    for (const line of r.lines) {
-      const raw = (line.section || "").toLowerCase();
-      if (raw === "crew") continue;
-      let section = raw.includes("activity") || (line.label || "").toLowerCase() === "activity" || raw.includes("gas treatment")
-        ? "CTEP"
-        : raw.includes("well") ? "Wells and MFs"
-        : raw.includes("gtg") || raw.includes("power plant") ? "GTG & Power Plant"
-        : raw.includes("storage tank") ? "Storage Tanks Levels" : "Other";
-      const other = section === "Other";
-      const item = other ? "" : line.extra?.item_no != null ? String(line.extra.item_no) : (line.label === "Activity" ? "" : line.label || "");
-      const remarks = other
-        ? [line.label, line.text].filter(Boolean).join(": ")
-        : line.text || "";
-      groups.get(section).push({ line, item, remarks });
-    }
+    const groups = reportDisplayGroups(r);
     let visibleCount = 0, hitRow = null;
-    for (const section of order) {
-      const rows = groups.get(section);
+    for (const [section, rows] of groups) {
       if (!rows.length) continue;
-      const card = el("section", "section-card"); card.appendChild(el("h2", "", section));
+      const slug = section.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const card = el("section", `section-card section-${slug}`); card.appendChild(el("h2", "", section));
       const table = el("table"), head = el("thead"), hr = el("tr");
-      ["Item", "Remarks", "Value", "Unit"].forEach(c => hr.appendChild(el("th", "", c)));
+      const columns = section === "Report Activity" ? ["Item", "Remarks"]
+        : section === "GTG & Power Plant" ? ["Item", "Remarks"]
+        : section === "Storage Tanks Levels" ? ["Item", "Value"]
+        : section === "Other" ? ["Item", "Remarks"] : ["Item", "Remarks"];
+      columns.forEach(c => hr.appendChild(el("th", "", c)));
       head.appendChild(hr); table.appendChild(head);
       const body = el("tbody");
       for (const row of rows) {
         const tr = el("tr", row.line.id === hitLineId ? "hit" : "");
-        tr.append(td(row.item), td(row.remarks), td(fmtNum(row.line.numeric_value), "num"), td(row.line.unit));
+        tr.append(td(row.item), td(section === "Storage Tanks Levels" ? row.value : row.remarks));
         if (row.line.id === hitLineId) hitRow = tr;
         body.appendChild(tr); visibleCount++;
       }
       table.appendChild(body); card.appendChild(table); $("#dSections").appendChild(card);
     }
     $("#dSub").textContent = `${visibleCount} items · source: ${r.source.file_name} (${r.source.origin})`;
+    $("#editReport").hidden = false;
+    updateReportNav();
     if (hitRow) hitRow.scrollIntoView({ block: "center" });
   } catch (e) { $("#dTitle").textContent = "Cannot open report"; $("#dSub").textContent = e.message; }
 }
 function closeReport() { $("#overlay").hidden = true; $("#drawer").hidden = true; }
 
-const MANUAL_SECTIONS = ["CTEP", "Wells and MFs", "GTG & Power Plant", "Storage Tanks Levels", "Other"];
+function reportDisplayGroups(report) {
+  const groups = new Map([["Report Activity", []], ["GTG & Power Plant", []], ["Storage Tanks Levels", []], ["Other", []]]);
+  let otherNo = 0, activityNo = 0;
+  const otherAllowed = line => {
+    const area = (line.section || "").toLowerCase(), label = line.label || "";
+    return area === "other"
+      || (area.includes("utility") && /(?:H\.?P\.?|L\.?P\.?)\s+flare\s+stack/i.test(label))
+      || (area === "remark" && /(?:L\.?C\.?|H\.?C\.?)\s+export\s+rate/i.test(line.text || ""))
+      || (area.includes("well") && /^(?:H\.?C\.?|L\.?C\.?)\s*(?:well\s*)?no\b|^W\.?D\b/i.test(label));
+  };
+  for (const line of report.lines) {
+    const section = (line.section || "").toLowerCase(), label = (line.label || "").toLowerCase();
+    if (section === "crew") continue;
+    if (label === "activity" || section === "report activity" || section.includes("gas treatment")) {
+      const remarks = label === "activity" || section === "report activity" ? line.text || "" : [line.label, line.text].filter(Boolean).join(": ");
+      groups.get("Report Activity").push({ line, item: String(++activityNo), remarks, value: "" });
+    } else if (section.includes("gtg") || section.includes("power plant")) {
+      const extra = line.numeric_value != null && !String(line.text || "").includes(String(line.numeric_value))
+        ? ` ${line.numeric_value}` : "";
+      const unit = line.unit && !String(line.text || "").toLowerCase().includes(line.unit.toLowerCase()) ? ` ${line.unit}` : "";
+      groups.get("GTG & Power Plant").push({ line, item: line.label || "", remarks: `${line.text || ""}${extra}${unit}`.trim(), value: "" });
+    } else if (section.includes("storage tank")) {
+      groups.get("Storage Tanks Levels").push({ line, item: line.label || "", remarks: "", value: fmtNum(line.numeric_value ?? line.text) });
+    } else if (otherAllowed(line)) {
+      let remarks = section === "other" ? (line.text || "") : [line.label, line.text].filter(Boolean).join(": ");
+      if (line.numeric_value != null && !String(line.text || "").includes(String(line.numeric_value)))
+        remarks = `${remarks}${remarks ? ": " : ""}${line.numeric_value}`;
+      if (line.unit && !remarks.toLowerCase().includes(line.unit.toLowerCase())) remarks = `${remarks} ${line.unit}`.trim();
+      const exportRates = (line.text || "").match(/(?:L\.?C\.?|H\.?C\.?)\s+Export\s+Rate\s*[:=]?\s*[\d,]+(?:\.\d+)?\s*[A-Za-z/]+/ig);
+      for (const value of exportRates?.length ? exportRates : [remarks])
+        groups.get("Other").push({ line, item: String(++otherNo), remarks: value, value: "" });
+    }
+  }
+  return groups;
+}
+function updateReportNav() {
+  const index = visibleReportIds.indexOf(currentReportId);
+  $("#reportPrev").disabled = index <= 0;
+  $("#reportNext").disabled = index < 0 || index >= visibleReportIds.length - 1;
+}
+function navigateReport(delta) {
+  const index = visibleReportIds.indexOf(currentReportId), target = visibleReportIds[index + delta];
+  if (target != null) openReport(target);
+}
+
+const MANUAL_SECTIONS = ["Report Activity", "GTG & Power Plant", "Storage Tanks Levels", "Other"];
 function addManualRow(section, holder) {
   const row = el("div", "manual-row"); row.dataset.section = section;
   const field = (title, name, type = "text") => {
     const label = el("label", "", title), input = type === "textarea" ? el("textarea") : el("input");
     input.name = name; if (type !== "textarea") input.type = type;
     if (type === "number") input.step = "any";
-    if (section === "Other" && name === "item") { input.disabled = true; input.placeholder = "—"; }
+    if ((section === "Other" || section === "Report Activity") && name === "item") input.readOnly = true;
     label.appendChild(input); row.appendChild(label);
   };
-  field("Item", "item"); field("Remarks", "remarks", "textarea"); field("Value", "value", "number"); field("Unit", "unit");
-  const remove = el("button", "btn small", "×"); remove.type = "button"; remove.title = "Remove row"; remove.onclick = () => row.remove(); row.appendChild(remove);
+  field("Item", "item");
+  if (section === "Storage Tanks Levels") field("Value", "value", "number");
+  else field("Remarks", "remarks", "textarea");
+  const remove = el("button", "btn small", "×"); remove.type = "button"; remove.title = "Remove row";
+  remove.onclick = () => { row.remove(); renumberManualRows(section, holder); }; row.appendChild(remove);
   holder.appendChild(row);
+  renumberManualRows(section, holder);
+}
+function renumberManualRows(section, holder) {
+  if (section !== "Report Activity" && section !== "Other") return;
+  [...holder.children].forEach((row, i) => { const input = row.querySelector('[name="item"]'); if (input) input.value = String(i + 1); });
 }
 function initManualForm() {
   const root = $("#manualSections"); root.replaceChildren();
   for (const section of MANUAL_SECTIONS) {
-    const box = el("section", "manual-section"); box.appendChild(el("h2", "", section));
-    const rows = el("div"); box.appendChild(rows); addManualRow(section, rows);
+    const box = el("section", "manual-section"); box.dataset.section = section;
+    box.appendChild(el("h2", "", section));
+    const rows = el("div", "manual-rows"); box.appendChild(rows); addManualRow(section, rows);
     const add = el("button", "btn small", "Add line"); add.type = "button"; add.onclick = () => addManualRow(section, rows); box.appendChild(add);
     root.appendChild(box);
   }
 }
-function openNewReport() {
+function generatedDocNo() {
+  const f = new FormData($("#newForm")), d = f.get("report_date"), interval = f.get("shift_interval");
+  return d ? `CWRS-${d.replaceAll("-", "")}${interval === "Night" ? "N" : "D"}` : "";
+}
+function updateDocNo() { $("#newForm").elements.doc_no.value = generatedDocNo(); }
+async function loadShiftPresets() {
+  try { shiftPresets = await api("/api/settings/shift-presets"); } catch (_) { shiftPresets = []; }
+}
+function applyShiftPreset(shift) {
+  const preset = shiftPresets.find(p => p.crew_shift === shift);
+  if (!preset) return;
+  $("#newForm").elements.supervisor.value = preset.supervisor || "";
+  $("#newForm").elements.ccr_members.value = preset.ccr_members || "";
+  $("#newForm").elements.site_members.value = preset.site_members || "";
+}
+async function openNewReport(report = null) {
   closeReport(); $("#newForm").reset(); $("#newError").textContent = ""; initManualForm();
+  editingReportId = report?.id ?? null;
+  $("#newDrawer .drawer-title").textContent = report ? "Edit Report" : "New 12H Report";
+  $("#newForm").elements.report_type.value = "12H";
+  $("#newForm").elements.report_date.value = report?.report_date || "";
+  $("#newForm").elements.shift_interval.value = report?.shift || "Day";
+  const crew = report?.header?.crew_shift || String(report?.header?.crew || "").match(/\b([ABC])\b/i)?.[1] || "A";
+  $("#newForm").elements.crew_shift.value = crew;
+  $("#newForm").elements.supervisor.value = report?.header?.supervisor || "";
+  $("#newForm").elements.ccr_members.value = report?.header?.ccr_members || "";
+  $("#newForm").elements.site_members.value = report?.header?.site_members || "";
+  await loadShiftPresets();
+  if (!report) applyShiftPreset($("#newForm").elements.crew_shift.value);
+  const groups = report ? reportDisplayGroups(report) : null;
+  if (groups) for (const section of MANUAL_SECTIONS) {
+    const holder = $(`.manual-section[data-section="${section}"] .manual-rows`);
+    const rows = groups.get(section) || [];
+    if (!rows.length) continue;
+    holder.replaceChildren();
+    rows.forEach(data => {
+      addManualRow(section, holder);
+      const row = holder.lastElementChild;
+      row.querySelector('[name="item"]').value = data.item;
+      if (row.querySelector('[name="remarks"]')) row.querySelector('[name="remarks"]').value = data.remarks;
+      if (row.querySelector('[name="value"]')) row.querySelector('[name="value"]').value = data.value;
+    });
+  }
+  $("#editReport").hidden = !report;
+  updateDocNo();
   $("#newOverlay").hidden = false; $("#newDrawer").hidden = false;
 }
 function closeNewReport() { $("#newOverlay").hidden = true; $("#newDrawer").hidden = true; }
@@ -236,13 +330,38 @@ async function saveManualReport(event) {
     const rawValue = get("value");
     return { section: row.dataset.section, item: get("item"), remarks: get("remarks"), value: rawValue ? Number(rawValue) : null, unit: get("unit") };
   }).filter(line => line.item || line.remarks || line.value !== null);
-  const payload = { doc_no: form.get("doc_no").trim(), report_date: form.get("report_date"), shift: form.get("shift"),
-                    supervisor: form.get("supervisor").trim(), ccr_members: form.get("ccr_members").trim(),
+  const payload = { report_type: form.get("report_type"), report_date: form.get("report_date"), shift_interval: form.get("shift_interval"),
+                    crew_shift: form.get("crew_shift"), supervisor: form.get("supervisor").trim(), ccr_members: form.get("ccr_members").trim(),
                     site_members: form.get("site_members").trim(), lines };
   try {
-    const result = await api("/api/reports", {}, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const result = await api(editingReportId ? `/api/reports/${editingReportId}` : "/api/reports", {},
+      { method: editingReportId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     closeNewReport(); await run(); await openReport(result.id);
   } catch (error) { $("#newError").textContent = error.message; }
+}
+
+async function runSettings() {
+  $("#cards").replaceChildren(); $("#table tbody").replaceChildren(); $("#pageInfo").textContent = ""; $("#status").textContent = "";
+  await loadShiftPresets(); const root = $("#presetRows"); root.replaceChildren();
+  for (const letter of "ABC") {
+    const p = shiftPresets.find(x => x.crew_shift === letter) || { crew_shift: letter };
+    const row = el("section", "manual-section"); row.appendChild(el("h2", "", `Shift ${letter}`));
+    const grid = el("div", "preset-grid");
+    for (const [key, title] of [["supervisor", "Supervisor"], ["ccr_members", "CCR Members"], ["site_members", "Site Members"]]) {
+      const label = el("label", "", title), input = el("textarea"); input.name = `${letter}.${key}`; input.value = p[key] || ""; label.appendChild(input); grid.appendChild(label);
+    }
+    row.appendChild(grid); root.appendChild(row);
+  }
+}
+async function saveSettings(event) {
+  event.preventDefault(); $("#settingsStatus").textContent = "Saving…";
+  const presets = [..."ABC"].map(crew_shift => {
+    const get = key => $("#settingsForm").elements.namedItem(`${crew_shift}.${key}`).value.trim();
+    return { crew_shift, supervisor: get("supervisor"), ccr_members: get("ccr_members"), site_members: get("site_members") };
+  });
+  try { await api("/api/settings/shift-presets", {}, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(presets) });
+    shiftPresets = presets; $("#settingsStatus").textContent = "Saved.";
+  } catch (error) { $("#settingsStatus").textContent = error.message; }
 }
 
 // ---------------------------------------------------------------- wiring
@@ -257,6 +376,12 @@ function init() {
   $("#overlay").onclick = closeReport; $("#dClose").onclick = closeReport;
   $("#newReport").onclick = openNewReport; $("#newOverlay").onclick = closeNewReport; $("#newClose").onclick = closeNewReport;
   $("#newForm").addEventListener("submit", saveManualReport);
+  $("#newForm").elements.report_date.addEventListener("change", updateDocNo);
+  $("#newForm").elements.shift_interval.addEventListener("change", updateDocNo);
+  $("#newForm").elements.crew_shift.addEventListener("change", e => applyShiftPreset(e.target.value));
+  $("#editReport").onclick = () => currentReportData && openNewReport(currentReportData);
+  $("#reportPrev").onclick = () => navigateReport(-1); $("#reportNext").onclick = () => navigateReport(1);
+  $("#settingsForm").addEventListener("submit", saveSettings);
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") { closeReport(); closeNewReport(); }
     if (e.key === "/" && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) { e.preventDefault(); $("#q").focus(); }
