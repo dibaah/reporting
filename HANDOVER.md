@@ -4,7 +4,7 @@
 > **UPDATE THIS FILE** whenever you complete a meaningful piece of work.
 
 **Last updated:** 2026-12-04  
-**Updated by:** Grok (initial version)
+**Updated by:** Grok (initial version), Claude (Bolt sandbox)
 
 ---
 
@@ -168,3 +168,17 @@ When you finish a task:
 - Created this HANDOVER.md file
 - Documented full current status of Phases 0–6
 - Linked from Master Plan v4
+
+### 2026-12-04 — Claude (Bolt sandbox, Phase 8 prototype start)
+- Applied a Phase 8 prototype schema to the **sandbox Supabase** (mirrors the `report` schema:
+  report_types, source_files, reports, report_lines with tsvector, keyword_rules, alert_events,
+  failed_parse_queue, app_settings; RLS on, no-auth policies). Two migrations:
+  `0001_report_dashboard_schema`, `0002_search_function` (search_report_lines with full/partial modes).
+  This is separate from the production PostgreSQL — the Alembic migrations here are untouched.
+- Seeded the sandbox Supabase with synthetic demo data: 86 12H reports (45 days, Day/Night),
+  774 lines, 84 alerts, 6 keywords, 2 failed files, 9 settings.
+- Started the Report plugin web app in `dashboard_ui/` (Vite + React + TypeScript):
+  package.json, vite.config.ts, tsconfig.json, index.html, src/styles.css (theme tokens for
+  dark/light). Pages (Search, Reports, Alerts, Keywords, Failed files, Settings) not written yet.
+- A safe copy of the repo was made at `/home/project-safe` (outside this project).
+- No files in the Python backend were modified.
