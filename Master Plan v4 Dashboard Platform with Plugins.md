@@ -2,6 +2,11 @@
 
 Update of Master Plan v3. The Report Intelligence work (Phases 0 to 6) is unchanged. What is new is the **big picture**: Report Intelligence is the first plugin of a larger dashboard platform that will later also run FCR as a paperless process with departments, roles, approvals and signatures. This document keeps that whole picture in one place so nothing built now has to be redone later.
 
+> **Important for all AI assistants and developers:**  
+> Always read **`HANDOVER.md`** first. It is the live status file of the project.  
+> It tells you exactly what is already done and what must not be redone.  
+> Update `HANDOVER.md` whenever you complete significant work.
+
 ## 1. The big picture
 
 ```
@@ -134,3 +139,4 @@ The preview page in Phase 4 is only the visual draft of Phase 8. It is replaced,
 - Old Phase 9 (deployment) stays as Phase 9.
 - Added the rule to move Report tables into their own schema before real data is loaded.
 - Phases 0 to 6, the data model and the Report rules stay as in v3.
+- Added `HANDOVER.md` as the live status file that all AI assistants must read and update.
