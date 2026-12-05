@@ -38,7 +38,9 @@ ID_IN_NAME = re.compile(r"-(\d{8})([DN])\b")
 NUMBERED = re.compile(r"^\s*(\d+)\s*[-.)]\s*(.*)$")
 MEASURE = re.compile(r"^(?P<name>[A-Za-z][^:=]{0,40}?)\s*[:=]\s*(?P<num>[-+]?\d[\d,]*\.?\d*)\s*(?P<unit>[^\d\s].*)?$")
 NUMBER_UNIT = re.compile(r"^(?P<num>[-+]?\d[\d,]*\.?\d*)\s*(?P<unit>[A-Za-z%/][A-Za-z%/ ]*)?$")
-EXPORT_RATE = re.compile(r"(?P<name>[A-Z]{2}\s+Export\s+Rate)\s*[:=]?\s*(?P<num>\d[\d,]*\.?\d*)\s*(?P<unit>[A-Za-z]+\s*/\s*[A-Za-z]+)", re.I)
+EXPORT_RATE = re.compile(r"(?P<name>[A-Z]{2}\s+Export\s+Rate)\s*[:=]?\s*(?P<num>\d[\d,]*\.?\d*)\s*(?P<unit>[A-Za-z]+(?:\s*/\s*[A-Za-z]+)?)?", re.I)
+UNITS = r"(?:barg?|psi|ton\s*/\s*h|t\s*/\s*h|lits?|litres?|liters?|m3\s*/\s*h|bbl(?:\s*/\s*day)?|mmscfd|mscfd|%|°c|mm\s*/\s*s|kg\s*/\s*cm2)"
+MEASURE_NO_COLON = re.compile(rf"^(?P<name>[A-Za-z][A-Za-z .&/]{{1,40}}?)\s+(?P<num>[-+]?\d[\d,]*\.?\d*)\s*(?P<unit>{UNITS})$", re.I)
 
 
 def clean(v: Any) -> str:
@@ -51,12 +53,16 @@ def _num(s: str) -> float | int:
 
 
 def measure(cell: str) -> tuple[str, float | int, str | None] | None:
-    """'HC  No : 25' -> ('HC No', 25, None);  'S.C: 26.5 bar' -> ('S.C', 26.5, 'bar').
+    """'HC  No : 25' -> ('HC No', 25, None);  'S.C: 26.5 bar' -> ('S.C', 26.5, 'bar');
+    'Injection Press 210 bar' (no colon, known unit) -> ('Injection Press', 210, 'bar').
     Times such as 'volume@ 06:00 A.M.' are not readings."""
     m = MEASURE.match(cell)
-    if not m or m.group("name").rstrip()[-1].isdigit() or "@" in m.group("name"):
-        return None
-    return clean(m.group("name")), _num(m.group("num")), (clean(m.group("unit")) or None) if m.group("unit") else None
+    if m and not m.group("name").rstrip()[-1].isdigit() and "@" not in m.group("name"):
+        return clean(m.group("name")), _num(m.group("num")), (clean(m.group("unit")) or None) if m.group("unit") else None
+    m = MEASURE_NO_COLON.match(cell)
+    if m:
+        return clean(m.group("name")), _num(m.group("num")), clean(m.group("unit"))
+    return None
 
 
 def value_with_unit(v: Any) -> tuple[float | int, str | None] | None:
@@ -175,35 +181,39 @@ class CtepShiftReport(Template):
         h["supervisor"] = h["supervisor"] or duty_name
 
         content = parse_date_ex(date_text, dayfirst=True)
-        ident_date = ident_shift = None
-        for source in (doc_no or "", wb.path.name):  # the document number first, then the file name
+        def identity(source: str) -> tuple[dt.date | None, str | None]:
+            """(date, Day/Night) from a document number or file name such as CWRS-20240604D; tolerant of malformed ones."""
             m = ID_IN_NAME.search(source) or re.search(r"(?<!\d)(\d{8})([DN])\b", source)
-            if m:
-                try:
-                    ident_date = dt.datetime.strptime(m.group(1), "%Y%m%d").date()
-                except ValueError:
-                    continue  # malformed document number; try the file name next
-                ident_shift = {"D": "Day", "N": "Night"}[m.group(2)]
-                break
-        rep.report_date = content.value
-        if content.value is None and ident_date:
-            rep.report_date = ident_date
-            rep.warnings.append("report date could not be read; the date in the document number / file name was used")
-        elif ident_date and content.value != ident_date:
-            rep.warnings.append(f"date in the report ({content.value}) differs from the document number / file name ({ident_date}); {ident_date} was used")
-            rep.report_date = ident_date
+            if not m:
+                return None, None
+            try:
+                return dt.datetime.strptime(m.group(1), "%Y%m%d").date(), {"D": "Day", "N": "Night"}[m.group(2)]
+            except ValueError:
+                return None, None  # malformed (for example month 13): ignore this source
+
+        doc_date, doc_shift = identity(doc_no or "")
+        file_date, file_shift = identity(wb.path.name)
+
+        # DATE: what is written in the report has priority; the document number, then the file name, only fill gaps
+        rep.report_date = content.value or doc_date or file_date
+        if content.value is None and rep.report_date:
+            rep.warnings.append("the date in the report could not be read; the document number / file name date was used")
+        for label, other in (("document number", doc_date), ("file name", file_date)):
+            if content.value and other and other != content.value:
+                rep.warnings.append(f"date in the report ({content.value}) differs from the {label} ({other}); the date in the report was used")
         h["date_text"] = clean(date_text) or None
 
-        shifts = {"duty line": duty_shift, "document number / file name": ident_shift}
-        known = {k: v for k, v in shifts.items() if v}
-        rep.shift = ident_shift or duty_shift
+        # SHIFT (Day/Night): document number suffix, then the duty line, then the file name, then the sheet name
+        sources = {"document number": doc_shift, "duty line": duty_shift, "file name": file_shift}
+        rep.shift = doc_shift or duty_shift or file_shift
         if rep.shift is None:
             m = SHEET_NAME.match(sheet.name)
             rep.shift = m.group(1).capitalize() if m else None
             if rep.shift:
                 rep.warnings.append("shift taken from the sheet name only (sheet names are unreliable)")
+        known = {k: v for k, v in sources.items() if v}
         if len(set(known.values())) > 1:
-            rep.warnings.append(f"shift differs between sources: {known}; the document number / file name was used")
+            rep.warnings.append(f"shift differs between sources {known}; '{rep.shift}' was used")
 
     # -- footer: supervisor, crew, remark -------------------------------------------------------
     def _footer(self, sheet: Sheet, rep: ParsedReport, footer: int, W: "_Walker") -> None:
@@ -219,7 +229,10 @@ class CtepShiftReport(Template):
             elif key == "remark":
                 W.line("Remark", "Remark", value, r)
                 for m in EXPORT_RATE.finditer(value):
-                    rep.metrics.append(ParsedMetric(clean(m.group("name")), _num(m.group("num")), None, re.sub(r"\s+", "", m.group("unit"))))
+                    unit = re.sub(r"\s+", "", m.group("unit") or "")
+                    if unit.lower() in ("", "bbl"):
+                        unit = "bbl/day"  # an export RATE is per day; some reports write only "bbl"
+                    rep.metrics.append(ParsedMetric(clean(m.group("name")), _num(m.group("num")), None, unit))
             else:
                 W.line("Other", sheet.cell(r, 0), value, r)
 
@@ -339,7 +352,8 @@ class _Walker:
             if n is not None and n in wr:
                 ex["wr_wo"] = wr[n]
                 used.add(n)
-            self.activity_lines.append((self.line(job["area"], "Activity", t, job["row"], extra=ex), n))
+            section = job["area"] if len(job["covers"]) <= 1 else "Activity Report"
+            self.activity_lines.append((self.line(section, "Activity", t, job["row"], extra=ex), n))
         for n, t in wr.items():
             if n not in used:
                 self.pending_wr.append((n, t, job["area"], job["row"]))
@@ -352,22 +366,31 @@ class _Walker:
             if len(hits) == 1:
                 hits[0].extra.update({"wr_wo": t, "wr_wo_matched_by": "item number across the report"})
             else:
-                self.line(area, "WR/WO", (f"{n}. " if n else "") + t, row, extra={"item_no": n, "kind": "wr_wo"})
+                self.line("Activity Report", "WR/WO", (f"{n}. " if n else "") + t, row, extra={"item_no": n, "kind": "wr_wo"})
 
-    # -- Storage Tank Level: (name, level) pairs under Oil / Water / Diesel headings
+    # -- Storage Tank Level: (name, level in %) pairs under Oil / Water / Diesel headings, plus
+    #    (name, value, unit) gas-flow rows (Fired Heater, GTG Fuel Gas, HP/LP Flare in MMSCFD) further right
     def _storage(self, r: int, area: str, is_first: bool, groups: dict[int, str]) -> None:
         if is_first:
             groups.update({c: clean(self.s.cell(r, c)) for c in (1, 3, 5) if clean(self.s.cell(r, c))})
             return
         for name_col in (1, 3, 5):
             name, raw = clean(self.s.cell(r, name_col)), self.s.cell(r, name_col + 1)
-            if not name and raw is None:
-                continue
-            vu = value_with_unit(raw) if raw is not None else None
-            self.line(area, name, None if vu else raw, r, value=vu[0] if vu else None, unit=vu[1] if vu else None,
+            if raw is None or not name:
+                continue  # a tank name with no reading is just the form's fixed label
+            vu = value_with_unit(raw)
+            self.line(area, name, None if vu else raw, r, value=vu[0] if vu else None, unit=(vu[1] or "%") if vu else None,
                       extra={"group": groups.get(name_col)})
-            if vu and name:
-                self.metric("tank level", vu[0], name, vu[1])
+            if vu:
+                self.metric("tank level", vu[0], name, vu[1] or "%")
+        name, raw = clean(self.s.cell(r, 7)), self.s.cell(r, 8)
+        if name and raw is not None:
+            unit = clean(self.s.cell(r, 9)) or None
+            vu = value_with_unit(raw)
+            self.line("Gas Flow", name, None if vu else raw, r, value=vu[0] if vu else None, unit=(vu[1] or unit) if vu else None,
+                      extra={"group": "Gas flow"})
+            if vu:
+                self.metric("gas flow", vu[0], name, vu[1] or unit)
 
     # -- Shut down: header row, then one line per filled row
     def _shutdown(self, r: int, area: str, is_first: bool, headers: dict[int, str]) -> None:

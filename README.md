@@ -181,9 +181,15 @@ What you get per report
 - **Metrics** for trends: injection pressure and flow, separator pressure, flare drain volumes, tank levels, LC/HC export rates.
 - Fixed form labels with nothing reported are not stored (otherwise a keyword like "flare" would match every report).
 
-Date and shift come from the report; when the document number or the **file name** disagrees (some files still carry last
-year's date in the header, e.g. a 2019 file saying `04.Feb.2018`) the file name wins and a note is saved with the report
-(stored in the report's header under `_parser.warnings`, and shown in the report viewer).
+The **date written in the report has priority.** The document number (newer form) and the file name are only used
+when the date cannot be read, and when they disagree a note is saved with the report (in the header under
+`_parser.warnings`), so a file whose header still says last year's date is stored under that date and can be found
+later: the dry run (`--dry-run --csv`) lists such files as "folder mismatch". Day/Night comes from the document number
+suffix, then the "Day/Night duty" line, then the file name; `Shift: A/B/C/D` in the header is the **crew** (it goes with
+the supervisor), not Day/Night.
+
+Storage-tank levels are percent. The small gas table next to the tanks (Fired Heater, GTG Fuel Gas, HP/LP Flare, in
+MMSCFD) is stored as section `Gas Flow`. Export rates written without "/day" are stored as `bbl/day`.
 
 Check it on your own machine without a database: `python -m parser_engine.cli --rows 5 "<file>.xlsx"` shows the match; the
 full line-by-line result: `python -m parser_engine.cli --json "<file>.xlsx"`.

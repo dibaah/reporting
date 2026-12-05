@@ -23,8 +23,17 @@ def _url() -> str:
     return url
 
 
+def include_object(obj, name, type_, reflected, compare_to):
+    """Compare only our own schema ("report"). Without this `alembic revision --autogenerate` does not see the
+    report.* tables and proposes to create all of them again."""
+    if type_ == "table":
+        return obj.schema == "report"
+    return True
+
+
 def run_migrations_offline() -> None:
-    context.configure(url=_url(), target_metadata=target_metadata, literal_binds=True)
+    context.configure(url=_url(), target_metadata=target_metadata, literal_binds=True,
+                      include_schemas=True, include_object=include_object)
     with context.begin_transaction():
         context.run_migrations()
 
@@ -32,7 +41,8 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     engine = create_engine(_url(), poolclass=pool.NullPool)
     with engine.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(connection=connection, target_metadata=target_metadata,
+                          include_schemas=True, include_object=include_object)
         with context.begin_transaction():
             context.run_migrations()
 

@@ -31,6 +31,28 @@ TANKS = [("LC TK 501", 26.9, "F W 901A", 98.23, "TK 901-61", 83.2), ("LC TK 511"
          ("HC TK502", 19.3, "S W 701A", 84, None, None), ("OFF Spec", 0, "S W 701B", 84.1, None, None),
          (None, None, "P W 401A", 54.1, None, None), (None, None, "P W 401B", 42.9, None, None)]
 
+AREAS_2024 = [
+    ("Wells & MFs", [("Wells in service", "Highlights", None), ("HC  No : 25", "Gas lift well No. = 24", None),
+                     ("LC   No : 22", None, None), ("WD : 2", "Injection Press  210 bar", "In Flow rate: 35 ton/h")]),
+    ("Oil Treatment", [("LC A", "In Service", "S.C: \n27.50 bar"), ("LC B", "In Service", None), ("HC", "In Service", "S.C: \n8.20 bar")]),
+    ("Gas Treatment", [("Stripped Gas Com.", "In Service", "C-0201B-31   C-0211B-31 C-0101B-31 C-0202B-31 C-0212B-31 C-0102A-31"),
+                       ("Sales gas & TEG", "In Service", "C-0601B-31 C-0601C-31"), ("Gas lift", "In Service", "C-0401A-12")]),
+    ("Utility Systems", [("HP flare stack drain volume@ 06:00 A.M.", None, None), ("LP flare stack drain volume@ 06:00 A.M.", None, None),
+                         ("HP flare stack drain volume@ 18:00 P.M.", None, None), ("LP flare stack drain volume@ 18:00 P.M.", None, None)]
+                        + [(None, None, None)] * 5),
+    ("GTG & Power Plant", [("In Service GTG units and fuel type", None, "Available Stand by unit"), (None, None, "GTG  2  and GTG 5 are standby."), (None, None, None)]),
+    ("Substations & UPS", [(None, None, None)]),
+    ("ICSS & HMI issue", [(None, None, None)]),
+]
+TANKS_2024 = [("LC TK 501", 47.7, "F W 901A", 100, "TK 901-61", 44.8), ("LC TK 511", 51.9, "F W 901B", 58, None, None),
+              ("HC TK502", 18, "S W 701A", 94, None, None), ("OFF Spec", 36.6, "S W 701B", 91, None, None),
+              (None, None, "P W 401A", 37, None, None), (None, None, "P W 401B", 53, None, None)]
+GAS_FLOW_2024 = [("Fired Heater", 0.85, "MMSCFD"), ("GTG Fuel Gas", 2.1, "MMSCFD"), ("HP Flare", None, "MMSCFD"), ("LP Flare", None, "MMSCFD")]
+ACTIVITY_2024 = ("1. Strainer cleaning:\n      P-0206B-23\n2. PSV:\n      Installed:      PSV45-451-10, PSV-50-906-56\n      removed:      PSV-42-001-48, TSV-02-605-22\n"
+                 "3. Chemical refilling:\n      DEA:      2      Lit\n4. PMR:\n      Mechanical:      P-0502C-24, P-0702B-50\n      Electrical:      P-0502C-24, P-0702B-50\n\n"
+                 "5. The filter elements of F-0301A-30 were replaced with new ones, also the by-pass valve of the filter is still opened.\n"
+                 + "\n".join(f"{n}. Test activity number {n} was done on P-{n:04d}A-24." for n in range(6, 18)))
+
 GAS_ITEMS = ("1. UCP problem of C-0401B-12 was fixed .\n2. Blinding of C-0102B-31 is ongoing .\n"
              "3. Suction and discharge of light fast loop pump have been closed , due to leakage of PRV .\n"
              "4. Chemical refill   :   Hypochlorite  :  400 liter / Filter Aid  :  200 liter .\n5. CMS charging of PSA (A) was done .\n"
@@ -39,8 +61,10 @@ GAS_ITEMS = ("1. UCP problem of C-0401B-12 was fixed .\n2. Blinding of C-0102B-3
 
 
 def build(path: Path, era: str, *, highlight: bool = True, wr: str = "none", date_text: str, duty: str | None = None,
-          doc_no: str | None = None, shutdown: tuple | None = None, activity: dict | None = None) -> Path:
+          doc_no: str | None = None, shutdown: tuple | None = None, activity: dict | None = None, v2024: bool = False,
+          crew: str = "A") -> Path:
     """era 'A' (simple title) or 'B' (formal header). wr: none | sub (WR Status sub-column) | assoc (Associated WR/WO)."""
+    areas, tanks = (AREAS_2024, TANKS_2024) if v2024 else (AREAS, TANKS)
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "CTEP Day Shift Report"
@@ -57,7 +81,7 @@ def build(path: Path, era: str, *, highlight: bool = True, wr: str = "none", dat
     if era == "B":
         put(1, 2, "EXAMPLE OIL FIELD PRODUCTION PROJECT", (1, 9))
         put(2, 2, "Report Title: CTEP Shift Report", (2, 5)); put(2, 6, "Section: CTEP Operation", (2, 7)); put(2, 8, "Basis: Shift", (2, 9))
-        put(3, 1, "Supervisor : T.Supervisor", (4, 2)); put(3, 3, "Shift: A", (4, 5)); put(3, 6, "Internal Doc. No.:", (4, 6))
+        put(3, 1, "Supervisor : T.Supervisor", (4, 2)); put(3, 3, f"Shift: {crew}", (4, 5)); put(3, 6, "Internal Doc. No.:", (4, 6))
         put(3, 7, doc_no, (4, 8)); put(3, 9, f"Date: {date_text}", (4, 10))
         hdr = 5
     else:
@@ -80,10 +104,12 @@ def build(path: Path, era: str, *, highlight: bool = True, wr: str = "none", dat
     # activity blocks: (first area index, last area index) -> (text, wr text)
     default = {(0, 1): ("S17 : Fully chokeup @16:30", "3. WO Request\n8. WO Request" if wr == "assoc" and era == "B" else None),
                (2, 3): (GAS_ITEMS, None), (4, 5): ("GTG 4 is out of service.", None)}
+    if v2024:
+        default = {(0, 3): (ACTIVITY_2024, None)}                        # ONE merged activity cell over four areas
     blocks = activity if activity is not None else default
     r = first
     start_of: list[int] = []
-    for name, rows in AREAS:
+    for name, rows in areas:
         start = r
         start_of.append(start)
         for i, (unit, status, hl) in enumerate(rows):
@@ -101,12 +127,15 @@ def build(path: Path, era: str, *, highlight: bool = True, wr: str = "none", dat
         if wr_col and wr_text:
             put(top, wr_col, wr_text, (bottom, wr_col + wr_span - 1) if era == "B" else (bottom, wr_col))
     # storage tank level
-    put(r, 1, "Storage Tank Level", (r + len(TANKS), 1))
+    put(r, 1, "Storage Tank Level", (r + len(tanks), 1))
     put(r, 2, "Oil Tanks"); put(r, 4, "Water Tanks"); put(r, 6, "Diesel Storage")
     r += 1
-    for t in TANKS:
+    for i, t in enumerate(tanks):
         for c, v in zip((2, 3, 4, 5, 6, 7), t):
             put(r, c, v)
+        if v2024 and i < len(GAS_FLOW_2024):                                  # name | value | unit, to the right of the tanks
+            for c, v in zip((8, 9, 10), GAS_FLOW_2024[i]):
+                put(r, c, v)
         r += 1
     # shut down block
     put(r, 1, "Shut down", (r + 1, 1))
@@ -118,7 +147,7 @@ def build(path: Path, era: str, *, highlight: bool = True, wr: str = "none", dat
             put(r, c, v)
     r += 1
     for key, value in (("shift supervisor", "T.Supervisor" if era == "B" or doc_no else None), ("CCR members", "A.One / B.Two / C.Three"),
-                       ("Site members", "D.Four / E.Five"), ("Remark", "LC Export Rate 70,000 bbl/day & HC Export Rate 30,000 bbl/day.")):
+                       ("Site members", "D.Four / E.Five"), ("Remark", "LC Export Rate 83,000 bbl, HC Export Rate 30,000 bbl." if v2024 else "LC Export Rate 70,000 bbl/day & HC Export Rate 30,000 bbl/day.")):
         put(r, 1, key); put(r, 2, value, (r, 8))
         r += 1
     wb.save(path)
@@ -133,6 +162,7 @@ def main() -> None:
     build(OUT / "CSR-20990107D.xlsx", "A", wr="assoc", date_text="07.Jan.2098", duty="Day Duty:\nB. Tester")      # year typo in the header
     build(OUT / "CSR-20990108D.xlsx", "A", date_text="08.Jan.2099", duty="Day Duty:\nC. Tester",
           shutdown=("Unit 2 trip", "Gas compressor K-01", "High vibration", dt.time(3, 15), dt.time(4, 40)))
+    build(OUT / "CWRS-20990109D.xlsx", "B", wr="assoc", date_text="2099-Jan-09", doc_no="CWRS-20990109D", v2024=True, crew="D")   # 2024 form
     print("synthetic CTEP samples written to", OUT)
 
 

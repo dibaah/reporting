@@ -102,7 +102,7 @@
       "label": "Activity",
       "line_no": 8,
       "numeric_value": null,
-      "section": "Wells & MFs",
+      "section": "Activity Report",
       "text": "S17 : Fully chokeup @16:30",
       "unit": null
     },
@@ -163,7 +163,7 @@
       "label": "Activity",
       "line_no": 13,
       "numeric_value": null,
-      "section": "Gas Treatment",
+      "section": "Activity Report",
       "text": "UCP problem of C-0401B-12 was fixed .",
       "unit": null
     },
@@ -180,7 +180,7 @@
       "label": "Activity",
       "line_no": 14,
       "numeric_value": null,
-      "section": "Gas Treatment",
+      "section": "Activity Report",
       "text": "Blinding of C-0102B-31 is ongoing .",
       "unit": null
     },
@@ -199,7 +199,7 @@
       "label": "Activity",
       "line_no": 15,
       "numeric_value": null,
-      "section": "Gas Treatment",
+      "section": "Activity Report",
       "text": "Suction and discharge of light fast loop pump have been closed , due to leakage of PRV .",
       "unit": null
     },
@@ -216,7 +216,7 @@
       "label": "Activity",
       "line_no": 16,
       "numeric_value": null,
-      "section": "Gas Treatment",
+      "section": "Activity Report",
       "text": "Chemical refill : Hypochlorite : 400 liter / Filter Aid : 200 liter .",
       "unit": null
     },
@@ -233,7 +233,7 @@
       "label": "Activity",
       "line_no": 17,
       "numeric_value": null,
-      "section": "Gas Treatment",
+      "section": "Activity Report",
       "text": "CMS charging of PSA (A) was done .",
       "unit": null
     },
@@ -250,7 +250,7 @@
       "label": "Activity",
       "line_no": 18,
       "numeric_value": null,
-      "section": "Gas Treatment",
+      "section": "Activity Report",
       "text": "Deep test of N2 package was done .",
       "unit": null
     },
@@ -267,7 +267,7 @@
       "label": "Activity",
       "line_no": 19,
       "numeric_value": null,
-      "section": "Gas Treatment",
+      "section": "Activity Report",
       "text": "Electrical and mechanical PMR of P-0701A-50 was done .",
       "unit": null
     },
@@ -286,7 +286,7 @@
       "label": "Activity",
       "line_no": 20,
       "numeric_value": null,
-      "section": "Gas Treatment",
+      "section": "Activity Report",
       "text": "Hydrant No.88 in work shop area is damage , valve is isolated .",
       "unit": null
     },
@@ -325,7 +325,7 @@
       "label": "Activity",
       "line_no": 23,
       "numeric_value": null,
-      "section": "GTG & Power Plant",
+      "section": "Activity Report",
       "text": "GTG 4 is out of service.",
       "unit": null
     },
@@ -339,7 +339,7 @@
       "numeric_value": 26.9,
       "section": "Storage Tank Level",
       "text": null,
-      "unit": null
+      "unit": "%"
     },
     {
       "extra": {
@@ -351,7 +351,7 @@
       "numeric_value": 98.23,
       "section": "Storage Tank Level",
       "text": null,
-      "unit": null
+      "unit": "%"
     },
     {
       "extra": {
@@ -363,7 +363,7 @@
       "numeric_value": 83.2,
       "section": "Storage Tank Level",
       "text": null,
-      "unit": null
+      "unit": "%"
     },
     {
       "extra": {
@@ -375,7 +375,7 @@
       "numeric_value": 26,
       "section": "Storage Tank Level",
       "text": null,
-      "unit": null
+      "unit": "%"
     },
     {
       "extra": {
@@ -387,7 +387,7 @@
       "numeric_value": 98.61,
       "section": "Storage Tank Level",
       "text": null,
-      "unit": null
+      "unit": "%"
     },
     {
       "extra": {
@@ -399,7 +399,7 @@
       "numeric_value": 19.3,
       "section": "Storage Tank Level",
       "text": null,
-      "unit": null
+      "unit": "%"
     },
     {
       "extra": {
@@ -411,7 +411,7 @@
       "numeric_value": 84,
       "section": "Storage Tank Level",
       "text": null,
-      "unit": null
+      "unit": "%"
     },
     {
       "extra": {
@@ -423,7 +423,7 @@
       "numeric_value": 0,
       "section": "Storage Tank Level",
       "text": null,
-      "unit": null
+      "unit": "%"
     },
     {
       "extra": {
@@ -435,7 +435,7 @@
       "numeric_value": 84.1,
       "section": "Storage Tank Level",
       "text": null,
-      "unit": null
+      "unit": "%"
     },
     {
       "extra": {
@@ -447,7 +447,7 @@
       "numeric_value": 54.1,
       "section": "Storage Tank Level",
       "text": null,
-      "unit": null
+      "unit": "%"
     },
     {
       "extra": {
@@ -459,36 +459,14 @@
       "numeric_value": 42.9,
       "section": "Storage Tank Level",
       "text": null,
-      "unit": null
-    },
-    {
-      "extra": {
-        "row": 36
-      },
-      "label": "CCR members",
-      "line_no": 35,
-      "numeric_value": null,
-      "section": "Crew",
-      "text": "A.One / B.Two / C.Three",
-      "unit": null
-    },
-    {
-      "extra": {
-        "row": 37
-      },
-      "label": "Site members",
-      "line_no": 36,
-      "numeric_value": null,
-      "section": "Crew",
-      "text": "D.Four / E.Five",
-      "unit": null
+      "unit": "%"
     },
     {
       "extra": {
         "row": 38
       },
       "label": "Remark",
-      "line_no": 37,
+      "line_no": 35,
       "numeric_value": null,
       "section": "Remark",
       "text": "LC Export Rate 70,000 bbl/day & HC Export Rate 30,000 bbl/day.",
@@ -563,77 +541,77 @@
       "equipment": "LC TK 501",
       "measured_at": null,
       "metric": "tank level",
-      "unit": null,
+      "unit": "%",
       "value": 26.9
     },
     {
       "equipment": "F W 901A",
       "measured_at": null,
       "metric": "tank level",
-      "unit": null,
+      "unit": "%",
       "value": 98.23
     },
     {
       "equipment": "TK 901-61",
       "measured_at": null,
       "metric": "tank level",
-      "unit": null,
+      "unit": "%",
       "value": 83.2
     },
     {
       "equipment": "LC TK 511",
       "measured_at": null,
       "metric": "tank level",
-      "unit": null,
+      "unit": "%",
       "value": 26
     },
     {
       "equipment": "F W 901B",
       "measured_at": null,
       "metric": "tank level",
-      "unit": null,
+      "unit": "%",
       "value": 98.61
     },
     {
       "equipment": "HC TK502",
       "measured_at": null,
       "metric": "tank level",
-      "unit": null,
+      "unit": "%",
       "value": 19.3
     },
     {
       "equipment": "S W 701A",
       "measured_at": null,
       "metric": "tank level",
-      "unit": null,
+      "unit": "%",
       "value": 84
     },
     {
       "equipment": "OFF Spec",
       "measured_at": null,
       "metric": "tank level",
-      "unit": null,
+      "unit": "%",
       "value": 0
     },
     {
       "equipment": "S W 701B",
       "measured_at": null,
       "metric": "tank level",
-      "unit": null,
+      "unit": "%",
       "value": 84.1
     },
     {
       "equipment": "P W 401A",
       "measured_at": null,
       "metric": "tank level",
-      "unit": null,
+      "unit": "%",
       "value": 54.1
     },
     {
       "equipment": "P W 401B",
       "measured_at": null,
       "metric": "tank level",
-      "unit": null,
+      "unit": "%",
       "value": 42.9
     },
     {

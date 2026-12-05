@@ -1,0 +1,795 @@
+{
+  "header": {
+    "basis": "Shift",
+    "ccr_members": "A.One / B.Two / C.Three",
+    "crew": "D",
+    "date_text": "2099-Jan-09",
+    "doc_no": "CWRS-20990109D",
+    "duty": null,
+    "report_title": "CTEP Shift Report",
+    "section": "CTEP Operation",
+    "site_members": "D.Four / E.Five",
+    "supervisor": "T.Supervisor"
+  },
+  "lines": [
+    {
+      "extra": {
+        "row": 6
+      },
+      "label": "Wells in service",
+      "line_no": 1,
+      "numeric_value": null,
+      "section": "Wells & MFs",
+      "text": "Highlights",
+      "unit": null
+    },
+    {
+      "extra": {
+        "row": 7
+      },
+      "label": "HC No",
+      "line_no": 2,
+      "numeric_value": 25,
+      "section": "Wells & MFs",
+      "text": "Gas lift well No. = 24",
+      "unit": null
+    },
+    {
+      "extra": {
+        "row": 8
+      },
+      "label": "LC No",
+      "line_no": 3,
+      "numeric_value": 22,
+      "section": "Wells & MFs",
+      "text": null,
+      "unit": null
+    },
+    {
+      "extra": {
+        "row": 9
+      },
+      "label": "WD",
+      "line_no": 4,
+      "numeric_value": 2,
+      "section": "Wells & MFs",
+      "text": "Injection Press 210 bar ; In Flow rate: 35 ton/h",
+      "unit": null
+    },
+    {
+      "extra": {
+        "row": 10
+      },
+      "label": "LC A",
+      "line_no": 5,
+      "numeric_value": null,
+      "section": "Oil Treatment",
+      "text": "In Service ; S.C: 27.50 bar",
+      "unit": null
+    },
+    {
+      "extra": {
+        "row": 11
+      },
+      "label": "LC B",
+      "line_no": 6,
+      "numeric_value": null,
+      "section": "Oil Treatment",
+      "text": "In Service",
+      "unit": null
+    },
+    {
+      "extra": {
+        "row": 12
+      },
+      "label": "HC",
+      "line_no": 7,
+      "numeric_value": null,
+      "section": "Oil Treatment",
+      "text": "In Service ; S.C: 8.20 bar",
+      "unit": null
+    },
+    {
+      "extra": {
+        "row": 13
+      },
+      "label": "Stripped Gas Com.",
+      "line_no": 8,
+      "numeric_value": null,
+      "section": "Gas Treatment",
+      "text": "In Service ; C-0201B-31 C-0211B-31 C-0101B-31 C-0202B-31 C-0212B-31 C-0102A-31",
+      "unit": null
+    },
+    {
+      "extra": {
+        "row": 14
+      },
+      "label": "Sales gas & TEG",
+      "line_no": 9,
+      "numeric_value": null,
+      "section": "Gas Treatment",
+      "text": "In Service ; C-0601B-31 C-0601C-31",
+      "unit": null
+    },
+    {
+      "extra": {
+        "row": 15
+      },
+      "label": "Gas lift",
+      "line_no": 10,
+      "numeric_value": null,
+      "section": "Gas Treatment",
+      "text": "In Service ; C-0401A-12",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 1,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 11,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Strainer cleaning: P-0206B-23",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 2,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 12,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "PSV: Installed: PSV45-451-10, PSV-50-906-56 removed: PSV-42-001-48, TSV-02-605-22",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 3,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 13,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Chemical refilling: DEA: 2 Lit",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 4,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 14,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "PMR: Mechanical: P-0502C-24, P-0702B-50 Electrical: P-0502C-24, P-0702B-50",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 5,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 15,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "The filter elements of F-0301A-30 were replaced with new ones, also the by-pass valve of the filter is still opened.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 6,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 16,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Test activity number 6 was done on P-0006A-24.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 7,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 17,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Test activity number 7 was done on P-0007A-24.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 8,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 18,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Test activity number 8 was done on P-0008A-24.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 9,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 19,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Test activity number 9 was done on P-0009A-24.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 10,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 20,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Test activity number 10 was done on P-0010A-24.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 11,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 21,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Test activity number 11 was done on P-0011A-24.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 12,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 22,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Test activity number 12 was done on P-0012A-24.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 13,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 23,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Test activity number 13 was done on P-0013A-24.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 14,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 24,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Test activity number 14 was done on P-0014A-24.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 15,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 25,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Test activity number 15 was done on P-0015A-24.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 16,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 26,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Test activity number 16 was done on P-0016A-24.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "covers": [
+          "Wells & MFs",
+          "Oil Treatment",
+          "Gas Treatment",
+          "Utility Systems"
+        ],
+        "item_no": 17,
+        "kind": "activity",
+        "row": 6
+      },
+      "label": "Activity",
+      "line_no": 27,
+      "numeric_value": null,
+      "section": "Activity Report",
+      "text": "Test activity number 17 was done on P-0017A-24.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "row": 26
+      },
+      "label": "Available stand-by units",
+      "line_no": 28,
+      "numeric_value": null,
+      "section": "GTG & Power Plant",
+      "text": "GTG 2 and GTG 5 are standby.",
+      "unit": null
+    },
+    {
+      "extra": {
+        "group": "Oil Tanks",
+        "row": 31
+      },
+      "label": "LC TK 501",
+      "line_no": 29,
+      "numeric_value": 47.7,
+      "section": "Storage Tank Level",
+      "text": null,
+      "unit": "%"
+    },
+    {
+      "extra": {
+        "group": "Water Tanks",
+        "row": 31
+      },
+      "label": "F W 901A",
+      "line_no": 30,
+      "numeric_value": 100,
+      "section": "Storage Tank Level",
+      "text": null,
+      "unit": "%"
+    },
+    {
+      "extra": {
+        "group": "Diesel Storage",
+        "row": 31
+      },
+      "label": "TK 901-61",
+      "line_no": 31,
+      "numeric_value": 44.8,
+      "section": "Storage Tank Level",
+      "text": null,
+      "unit": "%"
+    },
+    {
+      "extra": {
+        "group": "Gas flow",
+        "row": 31
+      },
+      "label": "Fired Heater",
+      "line_no": 32,
+      "numeric_value": 0.85,
+      "section": "Gas Flow",
+      "text": null,
+      "unit": "MMSCFD"
+    },
+    {
+      "extra": {
+        "group": "Oil Tanks",
+        "row": 32
+      },
+      "label": "LC TK 511",
+      "line_no": 33,
+      "numeric_value": 51.9,
+      "section": "Storage Tank Level",
+      "text": null,
+      "unit": "%"
+    },
+    {
+      "extra": {
+        "group": "Water Tanks",
+        "row": 32
+      },
+      "label": "F W 901B",
+      "line_no": 34,
+      "numeric_value": 58,
+      "section": "Storage Tank Level",
+      "text": null,
+      "unit": "%"
+    },
+    {
+      "extra": {
+        "group": "Gas flow",
+        "row": 32
+      },
+      "label": "GTG Fuel Gas",
+      "line_no": 35,
+      "numeric_value": 2.1,
+      "section": "Gas Flow",
+      "text": null,
+      "unit": "MMSCFD"
+    },
+    {
+      "extra": {
+        "group": "Oil Tanks",
+        "row": 33
+      },
+      "label": "HC TK502",
+      "line_no": 36,
+      "numeric_value": 18,
+      "section": "Storage Tank Level",
+      "text": null,
+      "unit": "%"
+    },
+    {
+      "extra": {
+        "group": "Water Tanks",
+        "row": 33
+      },
+      "label": "S W 701A",
+      "line_no": 37,
+      "numeric_value": 94,
+      "section": "Storage Tank Level",
+      "text": null,
+      "unit": "%"
+    },
+    {
+      "extra": {
+        "group": "Oil Tanks",
+        "row": 34
+      },
+      "label": "OFF Spec",
+      "line_no": 38,
+      "numeric_value": 36.6,
+      "section": "Storage Tank Level",
+      "text": null,
+      "unit": "%"
+    },
+    {
+      "extra": {
+        "group": "Water Tanks",
+        "row": 34
+      },
+      "label": "S W 701B",
+      "line_no": 39,
+      "numeric_value": 91,
+      "section": "Storage Tank Level",
+      "text": null,
+      "unit": "%"
+    },
+    {
+      "extra": {
+        "group": "Water Tanks",
+        "row": 35
+      },
+      "label": "P W 401A",
+      "line_no": 40,
+      "numeric_value": 37,
+      "section": "Storage Tank Level",
+      "text": null,
+      "unit": "%"
+    },
+    {
+      "extra": {
+        "group": "Water Tanks",
+        "row": 36
+      },
+      "label": "P W 401B",
+      "line_no": 41,
+      "numeric_value": 53,
+      "section": "Storage Tank Level",
+      "text": null,
+      "unit": "%"
+    },
+    {
+      "extra": {
+        "row": 42
+      },
+      "label": "Remark",
+      "line_no": 42,
+      "numeric_value": null,
+      "section": "Remark",
+      "text": "LC Export Rate 83,000 bbl, HC Export Rate 30,000 bbl.",
+      "unit": null
+    }
+  ],
+  "metrics": [
+    {
+      "equipment": "Wells & MFs",
+      "measured_at": null,
+      "metric": "HC No",
+      "unit": null,
+      "value": 25
+    },
+    {
+      "equipment": "Wells & MFs",
+      "measured_at": null,
+      "metric": "Gas lift well No.",
+      "unit": null,
+      "value": 24
+    },
+    {
+      "equipment": "Wells & MFs",
+      "measured_at": null,
+      "metric": "LC No",
+      "unit": null,
+      "value": 22
+    },
+    {
+      "equipment": "Wells & MFs",
+      "measured_at": null,
+      "metric": "WD",
+      "unit": null,
+      "value": 2
+    },
+    {
+      "equipment": "Wells & MFs",
+      "measured_at": null,
+      "metric": "Injection Press",
+      "unit": "bar",
+      "value": 210
+    },
+    {
+      "equipment": "Wells & MFs",
+      "measured_at": null,
+      "metric": "In Flow rate",
+      "unit": "ton/h",
+      "value": 35
+    },
+    {
+      "equipment": "LC A",
+      "measured_at": null,
+      "metric": "S.C",
+      "unit": "bar",
+      "value": 27.5
+    },
+    {
+      "equipment": "HC",
+      "measured_at": null,
+      "metric": "S.C",
+      "unit": "bar",
+      "value": 8.2
+    },
+    {
+      "equipment": "LC TK 501",
+      "measured_at": null,
+      "metric": "tank level",
+      "unit": "%",
+      "value": 47.7
+    },
+    {
+      "equipment": "F W 901A",
+      "measured_at": null,
+      "metric": "tank level",
+      "unit": "%",
+      "value": 100
+    },
+    {
+      "equipment": "TK 901-61",
+      "measured_at": null,
+      "metric": "tank level",
+      "unit": "%",
+      "value": 44.8
+    },
+    {
+      "equipment": "Fired Heater",
+      "measured_at": null,
+      "metric": "gas flow",
+      "unit": "MMSCFD",
+      "value": 0.85
+    },
+    {
+      "equipment": "LC TK 511",
+      "measured_at": null,
+      "metric": "tank level",
+      "unit": "%",
+      "value": 51.9
+    },
+    {
+      "equipment": "F W 901B",
+      "measured_at": null,
+      "metric": "tank level",
+      "unit": "%",
+      "value": 58
+    },
+    {
+      "equipment": "GTG Fuel Gas",
+      "measured_at": null,
+      "metric": "gas flow",
+      "unit": "MMSCFD",
+      "value": 2.1
+    },
+    {
+      "equipment": "HC TK502",
+      "measured_at": null,
+      "metric": "tank level",
+      "unit": "%",
+      "value": 18
+    },
+    {
+      "equipment": "S W 701A",
+      "measured_at": null,
+      "metric": "tank level",
+      "unit": "%",
+      "value": 94
+    },
+    {
+      "equipment": "OFF Spec",
+      "measured_at": null,
+      "metric": "tank level",
+      "unit": "%",
+      "value": 36.6
+    },
+    {
+      "equipment": "S W 701B",
+      "measured_at": null,
+      "metric": "tank level",
+      "unit": "%",
+      "value": 91
+    },
+    {
+      "equipment": "P W 401A",
+      "measured_at": null,
+      "metric": "tank level",
+      "unit": "%",
+      "value": 37
+    },
+    {
+      "equipment": "P W 401B",
+      "measured_at": null,
+      "metric": "tank level",
+      "unit": "%",
+      "value": 53
+    },
+    {
+      "equipment": null,
+      "measured_at": null,
+      "metric": "LC Export Rate",
+      "unit": "bbl/day",
+      "value": 83000
+    },
+    {
+      "equipment": null,
+      "measured_at": null,
+      "metric": "HC Export Rate",
+      "unit": "bbl/day",
+      "value": 30000
+    }
+  ],
+  "report_date": "2099-01-09",
+  "report_type": "12H",
+  "shift": "Day",
+  "template_name": "ctep_shift_report",
+  "warnings": []
+}

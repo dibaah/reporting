@@ -86,7 +86,8 @@ def test_saving_twice_replaces_instead_of_duplicating(session):
     for _ in range(2):
         save_outcome(session, sf, parse_file(SAMPLES / sf.file_name, REG), REG)
     assert count(session, Report, Report.source_file_id == sf.id) == 1
-    assert count(session, ReportLine) == 6
+    rep_id = session.scalar(select(Report.id).where(Report.source_file_id == sf.id))
+    assert count(session, ReportLine, ReportLine.report_id == rep_id) == 6
     assert count(session, RawCells, RawCells.source_file_id == sf.id) == 2  # visible + hidden sheet
     hidden = session.scalar(select(RawCells.is_hidden).where(RawCells.source_file_id == sf.id, RawCells.sheet_name == "Lists"))
     assert hidden is True
