@@ -43,6 +43,7 @@ public sealed record ReportStats(
     DateOnly? FirstReportDate,
     DateOnly? LastReportDate,
     long FailedFiles,
+    long OpenAlerts,
     DateTimeOffset? LastImportAt,
     IReadOnlyList<ReportTypeRow> ByType);
 
@@ -142,6 +143,7 @@ public sealed class ReportStore(NpgsqlDataSource dataSource)
                    (SELECT min(report_date) FROM report.reports),
                    (SELECT max(report_date) FROM report.reports),
                    (SELECT count(*) FROM report.failed_parse_queue WHERE resolved IS FALSE),
+                   (SELECT count(*) FROM report.alert_events WHERE status <> 'acknowledged'),
                    (SELECT max(ingested_at) FROM report.source_files)
             """;
 
@@ -149,7 +151,7 @@ public sealed class ReportStore(NpgsqlDataSource dataSource)
         await using var reader = await command.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct))
         {
-            return new ReportStats(0, 0, null, null, 0, null, await TypesAsync(ct));
+            return new ReportStats(0, 0, null, null, 0, 0, null, await TypesAsync(ct));
         }
 
         return new ReportStats(
@@ -158,7 +160,8 @@ public sealed class ReportStore(NpgsqlDataSource dataSource)
             reader.IsDBNull(2) ? null : DateOnly.FromDateTime(reader.GetDateTime(2)),
             reader.IsDBNull(3) ? null : DateOnly.FromDateTime(reader.GetDateTime(3)),
             reader.GetInt64(4),
-            reader.IsDBNull(5) ? null : reader.GetFieldValue<DateTimeOffset>(5),
+            reader.GetInt64(5),
+            reader.IsDBNull(6) ? null : reader.GetFieldValue<DateTimeOffset>(6),
             await TypesAsync(ct));
     }
 

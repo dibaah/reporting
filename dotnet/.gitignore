@@ -4,3 +4,6 @@ data/plugin-states.json
 *.user
 .vs/
 appsettings.Local.json
+
+# host runtime output
+logs/

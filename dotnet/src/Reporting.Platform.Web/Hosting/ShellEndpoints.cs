@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Reporting.Platform.Abstractions;
 using Reporting.Platform.Core;
+using Reporting.Platform.Core.Audit;
+using System.Security.Claims;
 
 namespace Reporting.Platform.Web.Hosting;
 
@@ -83,11 +85,13 @@ public static class ShellEndpoints
 
         // Runtime feature switches. This is how Phase 10 turns workflow on for FCR
         // without redeploying anything, and why plugins must degrade when a feature is off.
-        shell.MapPost("/plugins/{id}/switches", (
+        shell.MapPost("/plugins/{id}/switches", async (
+            HttpContext http,
             string id,
             PluginSwitch body,
             PluginRegistry registry,
-            IPluginStateStore store) =>
+            IPluginStateStore store,
+            IAuditWriter audit) =>
         {
             var plugin = registry.Find(id);
             if (plugin is null)
@@ -111,6 +115,18 @@ public static class ShellEndpoints
                 Enabled = body.Enabled,
                 Features = new HashSet<string>(requested, StringComparer.OrdinalIgnoreCase),
             });
+
+            await audit.WriteAsync(new AuditEntry(
+                DateTimeOffset.UtcNow,
+                http.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "unknown",
+                "platform",
+                "platform.plugin.switches",
+                $"plugin:{id}",
+                new Dictionary<string, string?>
+                {
+                    ["enabled"] = body.Enabled.ToString(),
+                    ["features"] = string.Join(',', requested),
+                }));
 
             return Results.Ok(new { id, enabled = body.Enabled, features = requested });
         }).RequireAuthorization(Policies.PluginAdmin);

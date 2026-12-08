@@ -29,7 +29,9 @@ public sealed class ReportPlugin : IDashboardPlugin
         new("search", "جست‌وجوی گزارش", "/report/search", "report.search", 10, "گزارش‌ها"),
         new("reports", "فهرست گزارش‌ها", "/report/reports", "report.view", 20, "گزارش‌ها"),
         new("alerts", "هشدارها", "/report/alerts", "report.alerts", 30, "گزارش‌ها"),
-        new("admin", "تنظیمات گزارش", "/report/admin", "report.admin", 90, "مدیریت"),
+        new("keywords", "کلیدواژه‌ها", "/report/keywords", "report.keywords", 40, "مدیریت"),
+        new("failed", "فایل‌های ناموفق", "/report/failed", "report.failed", 50, "مدیریت"),
+        new("settings", "تنظیمات گزارش", "/report/settings", "report.settings", 90, "مدیریت"),
     ];
 
     public IReadOnlyList<PermissionDefinition> Permissions { get; } =
@@ -37,7 +39,10 @@ public sealed class ReportPlugin : IDashboardPlugin
         new("report.view", "دیدن فهرست و جزئیات گزارش", "گزارش‌ها"),
         new("report.search", "جست‌وجو در متن گزارش‌ها", "گزارش‌ها"),
         new("report.alerts", "دیدن هشدارهای کلمات کلیدی", "گزارش‌ها"),
-        new("report.admin", "مدیریت قالب‌ها و قواعد گزارش", "مدیریت"),
+        new("report.alerts.ack", "تأیید هشدار و ثبت یادداشت", "گزارش‌ها"),
+        new("report.keywords", "مدیریت کلیدواژه‌ها و شدت هشدار", "مدیریت"),
+        new("report.failed", "دیدن و بستن فایل‌های ناموفق", "مدیریت"),
+        new("report.settings", "ویرایش تنظیمات پلاگین گزارش", "مدیریت"),
     ];
 
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
@@ -53,12 +58,14 @@ public sealed class ReportPlugin : IDashboardPlugin
         // string, which stays in configuration/environment, never in code.
         services.AddSingleton(_ => new NpgsqlDataSourceBuilder(connectionString).Build());
         services.AddSingleton<ReportStore>();
+        services.AddSingleton<ReportAdminStore>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/report");
         ReportEndpoints.Map(group);
+        AdminEndpoints.Map(group);
     }
 
     public async Task<IReadOnlyList<SummaryCard>> GetCardsAsync(PluginContext context, CancellationToken cancellationToken)
@@ -78,9 +85,12 @@ public sealed class ReportPlugin : IDashboardPlugin
                 new("report.count", "گزارش‌های ثبت‌شده", stats.Reports.ToString("N0"), "همه انواع", "/report/reports", "info", 10),
                 new("report.lines", "خطوط استخراج‌شده", stats.Lines.ToString("N0"), "قابل جست‌وجو", "/report/search", "success", 20),
                 new("report.range", "بازه پوشش", range, "اولین و آخرین گزارش", null, "neutral", 30),
+                new("report.alerts.open", "هشدارهای رسیدگی‌نشده", stats.OpenAlerts.ToString("N0"),
+                    stats.OpenAlerts == 0 ? "همه هشدارها بررسی شده‌اند" : "در انتظار تأیید",
+                    "/report/alerts", stats.OpenAlerts == 0 ? "success" : "warning", 35),
                 new("report.failed", "فایل‌های ناموفق", stats.FailedFiles.ToString("N0"),
                     stats.FailedFiles == 0 ? "همه فایل‌ها پردازش شدند" : "نیاز به بررسی",
-                    "/report/admin", stats.FailedFiles == 0 ? "success" : "critical", 40),
+                    "/report/failed", stats.FailedFiles == 0 ? "success" : "critical", 40),
             ];
         }
         catch (Exception)

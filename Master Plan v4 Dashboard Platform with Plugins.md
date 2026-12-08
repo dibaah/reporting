@@ -78,13 +78,13 @@ Not the focus now. Only the shape is fixed here so earlier phases leave room for
 | R3 | 12H, biweekly, monthly reports; easy to add types | engine done |
 | R4 | Keyword search across all reports | done (Phase 4) |
 | R5 | Keyword notifications for new reports only | done (Phase 6) |
-| R6 | Dashboard: choose report type, every report line in its own row | preview done, final UI in Phase 8 |
-| R7 | Settings screen (folders, intervals, keywords, backup) | Phase 8 |
-| R8 | Dark and light mode | preview done |
-| R9 | Plug into the company .NET dashboard | Phase 7 and 8 |
+| R6 | Dashboard: choose report type, every report line in its own row | done in the .NET plugin (Phase 8) |
+| R7 | Settings screen (folders, intervals, keywords, backup) | done (Phase 8) |
+| R8 | Dark and light mode | done in the host shell |
+| R9 | Plug into the company .NET dashboard | host and Report plugin done; AIMS layout still pending |
 | R10 | Runs internally without Docker | yes |
-| R11 | Alerts can be acknowledged with a note | command line done (Phase 6), screen in Phase 8 |
-| R12 | Dashboard host with plugins (Report, FCR, more later) | Phase 7 |
+| R11 | Alerts can be acknowledged with a note | done (Phase 6 CLI, Phase 8 screen) |
+| R12 | Dashboard host with plugins (Report, FCR, more later) | done (Phase 7), FCR plugin is Phase 12 |
 | R13 | Departments, roles and permissions defined in the host | Phase 10 |
 | R14 | Approvals and signatures for plugins that need them (FCR yes, Report no) | Phase 11 |
 | R15 | FCR becomes paperless as a plugin | Phase 12 |
@@ -107,11 +107,11 @@ Details of Phases 0 to 6 are as in Master Plan v3 (rules: alerts only for new Ou
 
 ### Part B: Dashboard platform (.NET)
 
-| Phase | What |
-| --- | --- |
-| 7 | **Host dashboard:** ASP.NET Core, AIMS layout, Windows login, menu built from plugins, theme, home page cards, plugin registry with per-plugin settings and feature switches, basic roles (admin, user) |
-| 8 | **Report plugin:** Search, Reports viewer (type selector, one row per line), Alerts with acknowledge and note, Keywords, Failed files, Settings (including the interval and folder settings), status panel. Reads the database through the search function and EF models |
-| 9 | **Backup, scheduling, deployment without Docker:** Windows services for workers and host, backup service, logging, restore guide |
+| Phase | What | Status |
+| --- | --- | --- |
+| 7 | **Host dashboard:** ASP.NET Core, AIMS layout, Windows login, menu built from plugins, theme, home page cards, plugin registry with per-plugin settings and feature switches, basic roles (admin, user) | done in `dotnet/`; Windows/AD login still a swap of `IIdentityProvider` |
+| 8 | **Report plugin:** Search, Reports viewer (type selector, one row per line), Alerts with acknowledge and note, Keywords, Failed files, Settings (including the interval and folder settings), status panel. Reads the database through the search function and EF models | done in `dotnet/` and checked against a live PostgreSQL with synthetic data |
+| 9 | **Backup, scheduling, deployment without Docker:** Windows services for workers and host, backup service, logging, restore guide | scripts and guide in `dotnet/deploy/`; backup and restore exercised on PostgreSQL, the Windows service parts still need a first run on the server |
 
 The preview page in Phase 4 is only the visual draft of Phase 8. It is replaced, not extended.
 
