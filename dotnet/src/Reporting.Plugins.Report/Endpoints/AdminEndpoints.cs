@@ -39,7 +39,11 @@ public static class AdminEndpoints
         {
             if (date_from is not null && date_to is not null && date_from > date_to)
             {
-                return Results.BadRequest(new { error = "date_from بعد از date_to است." });
+                return Results.BadRequest(new
+                {
+                    error = "date_from بعد از date_to است.",
+                    code = "date_range_invalid",
+                });
             }
 
             return Results.Ok(await store.ListReportsAsync(type, date_from, date_to, limit ?? 50, offset ?? 0, ct));
@@ -56,7 +60,7 @@ public static class AdminEndpoints
         {
             if (status is not null && status is not ("new" or "sent" or "acknowledged"))
             {
-                return Results.BadRequest(new { error = "status نامعتبر است." });
+                return Results.BadRequest(new { error = "status نامعتبر است.", code = "invalid_status" });
             }
 
             return Results.Ok(await store.ListAlertsAsync(status, severity, limit ?? 50, offset ?? 0, ct));
@@ -70,7 +74,7 @@ public static class AdminEndpoints
             var (found, already) = await store.AcknowledgeAsync(id, note, ct);
             if (!found)
             {
-                return Results.NotFound(new { error = "هشدار پیدا نشد." });
+                return Results.NotFound(new { error = "هشدار پیدا نشد.", code = "alert_not_found" });
             }
 
             if (!already)
@@ -104,7 +108,7 @@ public static class AdminEndpoints
             var invalid = InputValidation.Keyword(keyword, matchType, severity, channel);
             if (invalid is not null)
             {
-                return Results.BadRequest(new { error = invalid });
+                return Results.BadRequest(new { error = invalid.Message, code = invalid.Code, field = invalid.Field });
             }
 
             var (id, created) = await store.UpsertKeywordAsync(keyword, matchType, severity, channel, isActive, ct);
@@ -132,7 +136,7 @@ public static class AdminEndpoints
             var isActive = JsonBody.Bool(body, fallback: true, "is_active", "isActive", "active");
             if (!await store.SetKeywordActiveAsync(id, isActive, ct))
             {
-                return Results.NotFound(new { error = "قاعده پیدا نشد." });
+                return Results.NotFound(new { error = "قاعده پیدا نشد.", code = "keyword_not_found" });
             }
 
             await audit.WriteAsync(new AuditEntry(
@@ -157,7 +161,7 @@ public static class AdminEndpoints
         {
             if (!await store.ResolveFailedAsync(id, ct))
             {
-                return Results.NotFound(new { error = "ردیف پیدا نشد." });
+                return Results.NotFound(new { error = "ردیف پیدا نشد.", code = "failed_not_found" });
             }
 
             await audit.WriteAsync(new AuditEntry(
@@ -186,13 +190,13 @@ public static class AdminEndpoints
             var invalid = InputValidation.Settings(values);
             if (invalid is not null)
             {
-                return Results.BadRequest(new { error = invalid });
+                return Results.BadRequest(new { error = invalid.Message, code = invalid.Code, field = invalid.Field });
             }
 
             var unknown = await store.UpdateSettingsAsync(values, ct);
             if (unknown.Count > 0)
             {
-                return Results.BadRequest(new { error = "کلید ناشناخته.", unknown });
+                return Results.BadRequest(new { error = "کلید ناشناخته.", code = "unknown_settings", unknown });
             }
 
             await audit.WriteAsync(new AuditEntry(
@@ -222,7 +226,8 @@ public static class AdminEndpoints
             return Results.Problem(
                 title: "پایگاه داده در دسترس نیست",
                 detail: "اتصال به PostgreSQL برقرار نشد. تنظیمات ConnectionStrings:Report را بررسی کنید.",
-                statusCode: StatusCodes.Status503ServiceUnavailable);
+                statusCode: StatusCodes.Status503ServiceUnavailable,
+                extensions: new Dictionary<string, object?> { ["code"] = "database_unavailable" });
         }
     }
 }

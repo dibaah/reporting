@@ -5,6 +5,7 @@ public static class ClaimTypesConstants
 {
     public const string Permission = "perm";
     public const string DisplayName = "display_name";
+    public const string DisplayNameEn = "display_name_en";
     public const string Plugin = "plugin";
 }
 

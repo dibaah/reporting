@@ -17,6 +17,7 @@ public static class AuthEndpoints
         app.MapGet("/api/auth/methods", (IIdentityProvider provider) => Results.Ok(new
         {
             provider = provider.DisplayName,
+            provider_en = provider.DisplayNameEn,
             sso = provider.IsSingleSignOn,
         })).AllowAnonymous();
 
@@ -32,7 +33,7 @@ public static class AuthEndpoints
 
             if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrEmpty(password))
             {
-                return Results.BadRequest(new { error = "نام کاربری و رمز عبور لازم است." });
+                return Results.BadRequest(new { error = "نام کاربری و رمز عبور لازم است.", code = "credentials_required" });
             }
 
             var user = await provider.SignInAsync(new LoginRequest(userName, password), http.RequestAborted);
@@ -99,6 +100,8 @@ public static class AuthEndpoints
     {
         user_name = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.Identity?.Name,
         display_name = user.FindFirstValue(ClaimTypesConstants.DisplayName),
+        display_name_en = user.FindFirstValue(ClaimTypesConstants.DisplayNameEn)
+            ?? user.FindFirstValue(ClaimTypesConstants.DisplayName),
         roles = user.FindAll(ClaimTypes.Role).Select(c => c.Value).ToArray(),
         permissions = user.FindAll(ClaimTypesConstants.Permission).Select(c => c.Value).ToArray(),
     };

@@ -31,6 +31,11 @@ public static class ClaimFactory
             new(ClaimTypesConstants.DisplayName, user.DisplayName),
         };
 
+        if (!string.IsNullOrWhiteSpace(user.DisplayNameEn))
+        {
+            claims.Add(new Claim(ClaimTypesConstants.DisplayNameEn, user.DisplayNameEn));
+        }
+
         claims.AddRange(user.Roles.Select(r => new Claim(ClaimTypes.Role, r)));
         claims.AddRange(permissions.Select(p => new Claim(ClaimTypesConstants.Permission, p)));
 

@@ -27,7 +27,8 @@ public class InputValidationTests
         else
         {
             Assert.NotNull(error);
-            Assert.Contains(key, error);
+            Assert.Equal("invalid_integer", error.Code);
+            Assert.Equal(key, error.Field);
         }
     }
 

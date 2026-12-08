@@ -22,11 +22,14 @@ public static class ShellEndpoints
                 .Select(group => new
                 {
                     group = group.Key,
+                    // The shell picks one of the two spellings; both are always present.
+                    group_en = group.Select(entry => entry.Item.GroupEn).FirstOrDefault(name => name is not null) ?? group.Key,
                     items = group.Select(entry => new
                     {
                         plugin = entry.PluginId,
                         key = entry.Item.Key,
                         title = entry.Item.Title,
+                        title_en = entry.Item.TitleEn ?? entry.Item.Title,
                         href = entry.Item.Href,
                     }).ToArray(),
                 })
@@ -54,8 +57,11 @@ public static class ShellEndpoints
                         plugin = plugin.Id,
                         key = card.Key,
                         title = card.Title,
+                        title_en = card.TitleEn ?? card.Title,
                         value = card.Value,
+                        value_en = card.ValueEn ?? card.Value,
                         hint = card.Hint,
+                        hint_en = card.HintEn ?? card.Hint,
                         href = card.Href,
                         tone = card.Tone,
                         order = card.Order,
@@ -72,6 +78,7 @@ public static class ShellEndpoints
             {
                 id = plugin.Id,
                 display_name = plugin.DisplayName,
+                display_name_en = plugin.DisplayNameEn,
                 order = plugin.Order,
                 enabled = registry.IsEnabled(plugin.Id),
                 supported_features = Enum.GetValues<PluginFeature>()
@@ -96,7 +103,7 @@ public static class ShellEndpoints
             var plugin = registry.Find(id);
             if (plugin is null)
             {
-                return Results.NotFound(new { error = "پلاگین پیدا نشد." });
+                return Results.NotFound(new { error = "پلاگین پیدا نشد.", code = "plugin_not_found" });
             }
 
             var requested = (body.Features ?? []).Select(f => f.Trim()).Where(f => f.Length > 0).ToArray();
@@ -107,7 +114,12 @@ public static class ShellEndpoints
 
             if (unsupported.Length > 0)
             {
-                return Results.BadRequest(new { error = "قابلیت پشتیبانی نمی‌شود.", unsupported });
+                return Results.BadRequest(new
+                {
+                    error = "قابلیت پشتیبانی نمی‌شود.",
+                    code = "feature_not_supported",
+                    unsupported,
+                });
             }
 
             store.Save(id, new PluginState

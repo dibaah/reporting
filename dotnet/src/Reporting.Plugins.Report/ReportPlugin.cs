@@ -20,29 +20,44 @@ public sealed class ReportPlugin : IDashboardPlugin
 
     public string DisplayName => "گزارش‌ها";
 
+    public string DisplayNameEn => "Reports";
+
     public int Order => 100;
 
     public PluginFeature SupportedFeatures => PluginFeature.Notifications | PluginFeature.Audit;
 
     public IReadOnlyList<MenuItem> Menu { get; } =
     [
-        new("search", "جست‌وجوی گزارش", "/report/search", "report.search", 10, "گزارش‌ها"),
-        new("reports", "فهرست گزارش‌ها", "/report/reports", "report.view", 20, "گزارش‌ها"),
-        new("alerts", "هشدارها", "/report/alerts", "report.alerts", 30, "گزارش‌ها"),
-        new("keywords", "کلیدواژه‌ها", "/report/keywords", "report.keywords", 40, "مدیریت"),
-        new("failed", "فایل‌های ناموفق", "/report/failed", "report.failed", 50, "مدیریت"),
-        new("settings", "تنظیمات گزارش", "/report/settings", "report.settings", 90, "مدیریت"),
+        new("search", "جست‌وجوی گزارش", "/report/search", "report.search", 10, "گزارش‌ها",
+            "Search", "Reports"),
+        new("reports", "فهرست گزارش‌ها", "/report/reports", "report.view", 20, "گزارش‌ها",
+            "Report list", "Reports"),
+        new("alerts", "هشدارها", "/report/alerts", "report.alerts", 30, "گزارش‌ها",
+            "Alerts", "Reports"),
+        new("keywords", "کلیدواژه‌ها", "/report/keywords", "report.keywords", 40, "مدیریت",
+            "Keywords", "Administration"),
+        new("failed", "فایل‌های ناموفق", "/report/failed", "report.failed", 50, "مدیریت",
+            "Failed files", "Administration"),
+        new("settings", "تنظیمات گزارش", "/report/settings", "report.settings", 90, "مدیریت",
+            "Report settings", "Administration"),
     ];
 
     public IReadOnlyList<PermissionDefinition> Permissions { get; } =
     [
-        new("report.view", "دیدن فهرست و جزئیات گزارش", "گزارش‌ها"),
-        new("report.search", "جست‌وجو در متن گزارش‌ها", "گزارش‌ها"),
-        new("report.alerts", "دیدن هشدارهای کلمات کلیدی", "گزارش‌ها"),
-        new("report.alerts.ack", "تأیید هشدار و ثبت یادداشت", "گزارش‌ها"),
-        new("report.keywords", "مدیریت کلیدواژه‌ها و شدت هشدار", "مدیریت"),
-        new("report.failed", "دیدن و بستن فایل‌های ناموفق", "مدیریت"),
-        new("report.settings", "ویرایش تنظیمات پلاگین گزارش", "مدیریت"),
+        new("report.view", "دیدن فهرست و جزئیات گزارش", "گزارش‌ها",
+            "View the report list and a report", "Reports"),
+        new("report.search", "جست‌وجو در متن گزارش‌ها", "گزارش‌ها",
+            "Search inside report text", "Reports"),
+        new("report.alerts", "دیدن هشدارهای کلمات کلیدی", "گزارش‌ها",
+            "View keyword alerts", "Reports"),
+        new("report.alerts.ack", "تأیید هشدار و ثبت یادداشت", "گزارش‌ها",
+            "Acknowledge an alert with a note", "Reports"),
+        new("report.keywords", "مدیریت کلیدواژه‌ها و شدت هشدار", "مدیریت",
+            "Manage keywords and severity", "Administration"),
+        new("report.failed", "دیدن و بستن فایل‌های ناموفق", "مدیریت",
+            "View and resolve failed files", "Administration"),
+        new("report.settings", "ویرایش تنظیمات پلاگین گزارش", "مدیریت",
+            "Edit the report plugin settings", "Administration"),
     ];
 
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
@@ -76,27 +91,42 @@ public sealed class ReportPlugin : IDashboardPlugin
         try
         {
             var stats = await store.StatsAsync(cancellationToken);
-            var range = stats.FirstReportDate is null || stats.LastReportDate is null
-                ? "بدون داده"
-                : $"{stats.FirstReportDate:yyyy/MM/dd} تا {stats.LastReportDate:yyyy/MM/dd}";
+            var hasRange = stats.FirstReportDate is not null && stats.LastReportDate is not null;
+            var range = hasRange
+                ? $"{stats.FirstReportDate:yyyy/MM/dd} – {stats.LastReportDate:yyyy/MM/dd}"
+                : "بدون داده";
+            var rangeEn = hasRange
+                ? $"{stats.FirstReportDate:yyyy/MM/dd} – {stats.LastReportDate:yyyy/MM/dd}"
+                : "No data";
 
             return
             [
-                new("report.count", "گزارش‌های ثبت‌شده", stats.Reports.ToString("N0"), "همه انواع", "/report/reports", "info", 10),
-                new("report.lines", "خطوط استخراج‌شده", stats.Lines.ToString("N0"), "قابل جست‌وجو", "/report/search", "success", 20),
-                new("report.range", "بازه پوشش", range, "اولین و آخرین گزارش", null, "neutral", 30),
+                new("report.count", "گزارش‌های ثبت‌شده", stats.Reports.ToString("N0"), "همه انواع",
+                    "/report/reports", "info", 10,
+                    TitleEn: "Reports stored", HintEn: "All types"),
+                new("report.lines", "خطوط استخراج‌شده", stats.Lines.ToString("N0"), "قابل جست‌وجو",
+                    "/report/search", "success", 20,
+                    TitleEn: "Lines extracted", HintEn: "Searchable"),
+                new("report.range", "بازه پوشش", range, "اولین و آخرین گزارش", null, "neutral", 30,
+                    TitleEn: "Coverage", ValueEn: rangeEn, HintEn: "First and last report"),
                 new("report.alerts.open", "هشدارهای رسیدگی‌نشده", stats.OpenAlerts.ToString("N0"),
                     stats.OpenAlerts == 0 ? "همه هشدارها بررسی شده‌اند" : "در انتظار تأیید",
-                    "/report/alerts", stats.OpenAlerts == 0 ? "success" : "warning", 35),
+                    "/report/alerts", stats.OpenAlerts == 0 ? "success" : "warning", 35,
+                    TitleEn: "Open alerts",
+                    HintEn: stats.OpenAlerts == 0 ? "All alerts are handled" : "Waiting for acknowledgement"),
                 new("report.failed", "فایل‌های ناموفق", stats.FailedFiles.ToString("N0"),
                     stats.FailedFiles == 0 ? "همه فایل‌ها پردازش شدند" : "نیاز به بررسی",
-                    "/report/failed", stats.FailedFiles == 0 ? "success" : "critical", 40),
+                    "/report/failed", stats.FailedFiles == 0 ? "success" : "critical", 40,
+                    TitleEn: "Failed files",
+                    HintEn: stats.FailedFiles == 0 ? "Every file was processed" : "Needs attention"),
             ];
         }
         catch (Exception)
         {
             // A card must never break the home page; show that data is unavailable instead.
-            return [new("report.unavailable", "گزارش‌ها", "در دسترس نیست", "اتصال به پایگاه داده برقرار نشد", null, "warning", 10)];
+            return [new("report.unavailable", "گزارش‌ها", "در دسترس نیست", "اتصال به پایگاه داده برقرار نشد",
+                null, "warning", 10,
+                TitleEn: "Reports", ValueEn: "Unavailable", HintEn: "The database connection failed")];
         }
     }
 }

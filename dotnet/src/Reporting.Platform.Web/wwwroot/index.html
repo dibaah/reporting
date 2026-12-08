@@ -1,18 +1,21 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>داشبورد گزارش‌ها</title>
+  <title>Report Dashboard</title>
+  <!-- The shell rewrites lang/dir and every label from app.js; these values are the
+       first paint only, in the default language. -->
   <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">داشبورد گزارش‌ها <span>پلتفرم پلاگینی</span></div>
+    <div class="brand" id="brand">Report Dashboard <span>plugin platform</span></div>
     <div class="spacer"></div>
     <div class="user" id="current-user"></div>
-    <button id="theme-toggle" type="button" title="تغییر تم">تیره / روشن</button>
-    <button id="logout" type="button" hidden>خروج</button>
+    <button id="lang-toggle" type="button" title="Switch language">فارسی</button>
+    <button id="theme-toggle" type="button" title="Toggle theme">Toggle theme</button>
+    <button id="logout" type="button" hidden>Sign out</button>
   </header>
   <div class="layout">
     <nav class="sidebar" id="sidebar"></nav>

@@ -2,7 +2,11 @@ using Microsoft.AspNetCore.Http;
 namespace Reporting.Platform.Core.Identity;
 
 /// <summary>A user proven by some authority (local store, Windows/AD, Entra).</summary>
-public sealed record AuthenticatedUser(string Name, string DisplayName, IReadOnlyList<string> Roles);
+public sealed record AuthenticatedUser(
+    string Name,
+    string DisplayName,
+    IReadOnlyList<string> Roles,
+    string? DisplayNameEn = null);
 
 /// <summary>Credentials handed to the provider on the login form.</summary>
 public sealed record LoginRequest(string UserName, string Password);
@@ -16,6 +20,9 @@ public interface IIdentityProvider
 {
     /// <summary>Shown on the login screen so operators know which mode is active.</summary>
     string DisplayName { get; }
+
+    /// <summary>English label for the UI language switch. Falls back to <see cref="DisplayName"/>.</summary>
+    string DisplayNameEn => DisplayName;
 
     /// <summary>True when the provider proves identity from the request itself (SSO).</summary>
     bool IsSingleSignOn { get; }

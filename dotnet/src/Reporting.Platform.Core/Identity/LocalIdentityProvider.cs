@@ -18,6 +18,9 @@ public sealed class LocalUserOptions
 {
     public string Name { get; set; } = "";
     public string DisplayName { get; set; } = "";
+
+    /// <summary>Optional English display name; the account name is used when empty.</summary>
+    public string DisplayNameEn { get; set; } = "";
     public List<string> Roles { get; set; } = [];
     public string PasswordHash { get; set; } = "";
 }
@@ -28,6 +31,8 @@ public sealed class LocalIdentityProvider(IOptions<LocalAuthOptions> options) : 
     private readonly LocalAuthOptions _options = options.Value;
 
     public string DisplayName => "ورود محلی (نام کاربری و رمز)";
+
+    public string DisplayNameEn => "Local sign-in (username and password)";
 
     public bool IsSingleSignOn => false;
 
@@ -48,7 +53,11 @@ public sealed class LocalIdentityProvider(IOptions<LocalAuthOptions> options) : 
             .ToList();
 
         return Task.FromResult<AuthenticatedUser?>(
-            new AuthenticatedUser(user.Name, string.IsNullOrWhiteSpace(user.DisplayName) ? user.Name : user.DisplayName, roles));
+            new AuthenticatedUser(
+                user.Name,
+                string.IsNullOrWhiteSpace(user.DisplayName) ? user.Name : user.DisplayName,
+                roles,
+                string.IsNullOrWhiteSpace(user.DisplayNameEn) ? null : user.DisplayNameEn));
     }
 
     public Task<AuthenticatedUser?> ResolveAsync(HttpRequest request, CancellationToken cancellationToken) =>

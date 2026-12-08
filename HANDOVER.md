@@ -104,7 +104,10 @@ Older detailed plan: `materplanv3.md`
 - [x] Keywords: add or update the same row, word/phrase/regex, severity, channel, activate/deactivate
 - [x] Failed files queue with resolve
 - [x] Settings screen over `report.app_settings` with server-side validation (positive integers,
-  `HH:MM`, known keys only) and Persian labels
+  `HH:MM`, known keys only) and bilingual labels
+- [x] Bilingual UI (Persian/English): every label lives in `wwwroot/app.js` in two packs, the
+  `فارسی / English` button flips `<html lang/dir>`, CSS uses logical properties, and plugins,
+  menu items, cards, permissions and the sign-in provider supply their own English labels
 - [x] Worker status panel (`report.report_jobs`)
 
 ### Phase 9 — Deployment (`dotnet/deploy/`)
@@ -126,7 +129,7 @@ Older detailed plan: `materplanv3.md`
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 7 | .NET Host Dashboard (ASP.NET Core, AIMS look, Windows login, plugin registry, theme) | Done in `dotnet/` — cookie login behind `IIdentityProvider`, plugin registry with feature switches, Persian RTL shell, light/dark. Windows/AD login is still one implementation swap (open decision) |
+| 7 | .NET Host Dashboard (ASP.NET Core, AIMS look, Windows login, plugin registry, theme) | Done in `dotnet/` — cookie login behind `IIdentityProvider`, plugin registry with feature switches, bilingual shell (Persian RTL / English LTR with a language switch), light/dark. Windows/AD login is still one implementation swap (open decision) |
 | 8 | Report Plugin (Search, Viewer, Alerts UI, Keywords, Failed files, Settings) | Done in `dotnet/src/Reporting.Plugins.Report` — checked against a live PostgreSQL 18 with synthetic data; not yet against your real database |
 | 9 | Backup service + Windows services + proper deployment | Scripts and guide in `dotnet/deploy/`; backup and restore exercised end to end on PostgreSQL; service/Task scripts still need their first real run on Windows |
 | 10+ | Departments/roles, Workflow engine, FCR plugin | Future |
@@ -220,6 +223,20 @@ When you finish a task:
   dark/light). Pages (Search, Reports, Alerts, Keywords, Failed files, Settings) not written yet.
 - A safe copy of the repo was made at `/home/project-safe` (outside this project).
 - No files in the Python backend were modified.
+
+### 2026-12-08 — Perplexity (Computer), bilingual UI
+- Made the dashboard bilingual: Persian and English packs in `wwwroot/app.js`, a language switch in
+  the top bar, `reporting-lang` in `localStorage` (default `en`), and `<html lang/dir>` flipping so
+  the whole layout mirrors. CSS now uses logical properties and no longer hard-codes `direction: rtl`.
+- Added English labels to the plugin contract (`DisplayNameEn`, `TitleEn`/`GroupEn`, `ValueEn`/
+  `HintEn`) and to the shell API (`title_en`, `group_en`, `value_en`, `hint_en`, `display_name_en`,
+  `provider_en`). Local users accept an optional `DisplayNameEn` in `Auth:Users`.
+- Write endpoints now return `{ code, field, error }`: the code is stable and the UI translates it,
+  the Persian `error` text stays for non-UI callers such as the Python workers.
+- Verified in a browser in both languages against the local PostgreSQL: sign-in page, menu, home
+  cards, all six report screens, report detail, search results, and the validation messages for an
+  invalid digest time and an invalid keyword. Sidebar direction, header wrapping and the settings
+  grid were fixed after the first pass. Tests unchanged: 58 passing.
 
 ### 2026-12-08 — Perplexity (Computer)
 - Implemented Phase 7 host (`dotnet/`): plugin contract, registry with feature switches, local

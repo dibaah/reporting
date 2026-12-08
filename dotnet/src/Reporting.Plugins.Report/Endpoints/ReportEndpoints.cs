@@ -31,7 +31,8 @@ public static class ReportEndpoints
             return Results.Problem(
                 title: "پایگاه داده در دسترس نیست",
                 detail: "اتصال به PostgreSQL برقرار نشد. تنظیمات ConnectionStrings:Report را بررسی کنید.",
-                statusCode: StatusCodes.Status503ServiceUnavailable);
+                statusCode: StatusCodes.Status503ServiceUnavailable,
+                extensions: new Dictionary<string, object?> { ["code"] = "database_unavailable" });
         }
     }
 
@@ -49,7 +50,7 @@ public static class ReportEndpoints
     {
         if (date_from is not null && date_to is not null && date_from > date_to)
         {
-            return Task.FromResult<IResult>(Results.BadRequest(new { error = "date_from بعد از date_to است." }));
+            return Task.FromResult<IResult>(Results.BadRequest(new { error = "date_from بعد از date_to است.", code = "date_range_invalid" }));
         }
 
         return Guarded(async () =>
@@ -70,6 +71,6 @@ public static class ReportEndpoints
         Guarded(async () =>
         {
             var report = await store.ReportAsync(id, ct);
-            return report is null ? Results.NotFound(new { error = "گزارش پیدا نشد." }) : Results.Ok(report);
+            return report is null ? Results.NotFound(new { error = "گزارش پیدا نشد.", code = "report_not_found" }) : Results.Ok(report);
         });
 }

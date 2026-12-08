@@ -16,6 +16,9 @@ public interface IDashboardPlugin
     /// <summary>Persian display name.</summary>
     string DisplayName { get; }
 
+    /// <summary>English display name; plugins that do not set it fall back to <see cref="DisplayName"/>.</summary>
+    string DisplayNameEn => DisplayName;
+
     /// <summary>Sidebar / card ordering.</summary>
     int Order { get; }
 
