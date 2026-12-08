@@ -1,0 +1,87 @@
+# میزبان دات‌نت داشبورد گزارش‌ها (فاز ۷)
+
+اسکلت اجرایی میزبان (host) و قرارداد پلاگین. هدف این فاز یک چیز است: اثبات اینکه
+معماری «یک میزبان + چند پلاگین» کار می‌کند و پلاگین گزارش بدون بازنویسی روی آن می‌نشیند.
+
+## چه چیزی در این فاز ساخته شد
+
+| پروژه | نقش |
+| --- | --- |
+| `Reporting.Platform.Abstractions` | قرارداد پلاگین: `IDashboardPlugin`، آیتم منو، کارت خانه، تعریف مجوز، کلیدهای قابلیت |
+| `Reporting.Platform.Core` | رجیستری پلاگین، ذخیره وضعیت و کلیدهای قابلیت، احراز هویت از طریق `IIdentityProvider`، ساخت claim از نقش‌ها |
+| `Reporting.Platform.Web` | میزبان: ورود با کوکی، منوی ساخته‌شده از پلاگین‌ها، کارت‌های خانه، تم روشن/تیره، پوسته SPA بدون build |
+| `Reporting.Plugins.Report` | پلاگین گزارش: خواندن فقط‌خواندنی از schema گزارش روی همان تابع SQL موجود |
+| `Reporting.Platform.Tests` | ۱۳ تست: فیلتر منو بر اساس مجوز، کلیدهای قابلیت، هش رمز، مصون‌سازی HTML در هایلایت |
+
+## اجرا
+
+```bash
+export PATH=$HOME/.dotnet:$PATH
+# رمز را هش کنید و در appsettings.json جای PasswordHash بگذارید
+dotnet run --project src/Reporting.Platform.Web -- --hash-password "secret"
+
+# رشته اتصال از محیط، نه از فایل
+export ConnectionStrings__Report="Host=...;Port=5432;Database=...;Username=...;Password=..."
+dotnet run --project src/Reporting.Platform.Web --urls http://0.0.0.0:5080
+
+dotnet test
+```
+
+ساخت رشته اتصال: پلاگین گزارش در شروع اجرا خطا می‌دهد اگر `ConnectionStrings:Report`
+خالی باشد؛ عمدی است تا تنظیم ناقص در سکوت رد نشود.
+
+## API
+
+| مسیر | مجوز | توضیح |
+| --- | --- | --- |
+| `GET /api/auth/methods` | آزاد | روش ورود فعال (محلی یا SSO) |
+| `POST /api/auth/login` | آزاد | `{ "user_name": "...", "password": "..." }` |
+| `POST /api/auth/logout` | ورود | پاک کردن کوکی |
+| `GET /api/auth/me` | ورود | نام، نقش‌ها و مجوزهای جاری |
+| `GET /api/shell/menu` | ورود | منوی فیلترشده بر اساس پلاگین فعال، قابلیت و مجوز |
+| `GET /api/shell/cards` | ورود | کارت‌های خانه از همه پلاگین‌های فعال |
+| `GET /api/shell/plugins` | `platform.plugins.admin` | وضعیت پلاگین‌ها و قابلیت‌های پشتیبانی‌شده |
+| `POST /api/shell/plugins/{id}/switches` | `platform.plugins.admin` | روشن/خاموش کردن پلاگین و قابلیت‌ها |
+| `GET /api/report/search` | `report.search` | همان پارامترهای تابع `report.search_report_lines` |
+| `GET /api/report/stats` | `report.view` | شمارش گزارش‌ها، بازه تاریخ، فایل‌های ناموفق |
+| `GET /api/report/types` | `report.view` | انواع گزارش فعال |
+| `GET /api/report/reports/{id}` | `report.view` | سرصفحه و خطوط یک گزارش |
+
+پاسخ‌ها snake_case هستند تا با API پایتون موجود یک شکل داشته باشند. فیلدهای
+`*_html` از سمت سرور ساخته می‌شوند و فقط `<mark>` دارند؛ متن پایگاه داده هرگز
+خام به مرورگر نمی‌رود.
+
+## افزودن پلاگین بعدی
+
+1. یک class library بسازید که `Reporting.Platform.Abstractions` را ارجاع دهد.
+2. کلاسی بنویسید که `IDashboardPlugin` را پیاده کند: شناسه، منو، مجوزها،
+   `ConfigureServices`، `MapEndpoints` و `GetCardsAsync`.
+3. در `Program.cs` میزبان، فقط یک خط: `IDashboardPlugin[] plugins = [new ReportPlugin(), new FcrPlugin()];`
+
+هیچ جای دیگری از میزبان نام پلاگین را نمی‌شناسد؛ منو، مجوزها و کارت‌ها از خود
+پلاگین می‌آیند. `FcrPlugin` که در فاز ۱۲ اضافه می‌شود همین مسیر را طی می‌کند و
+می‌تواند با `POST /api/shell/plugins/fcr/switches` قابلیت `Workflow` را روشن کند
+بدون تغییر در کد پلاگین گزارش.
+
+## تصمیم‌های فنی این فاز
+
+- **Npgsql خام به‌جای EF Core.** schema مال پایتون و Alembic است؛ دات‌نت فقط
+  می‌خواند. نگاشت دستی روی همان تابع SQL، هم ساده‌تر است هم دو نسخه منطق جست‌وجو
+  نمی‌سازد.
+- **احراز هویت پشت `IIdentityProvider`.** اکنون `LocalIdentityProvider` (کاربران
+  در تنظیمات، رمز PBKDF2) فعال است. برای Windows/AD یا Entra فقط یک پیاده‌سازی
+  دیگر از همین رابط لازم است؛ پلاگین‌ها دست نمی‌خورند.
+- **وضعیت پلاگین در فایل JSON.** تا فاز ۱۰ که جدول `platform.plugin_states`
+  ساخته شود، `IPluginStateStore` با فایل کار می‌کند. فقط پیاده‌سازی عوض می‌شود.
+- **پوسته بدون build.** بدون npm و بدون مرحله کامپایل روی سرور؛ همان قانون
+  «بدون Docker، سرور داخلی».
+
+## کارهای باقی‌مانده تا پایان فاز ۷
+
+- صفحه‌های `report/alerts` و `report/admin` فعلاً جای‌نگهدار هستند.
+- CSRF برای درخواست‌های تغییردهنده و محدودیت تلاش ورود اضافه نشده است.
+- لایه داده دات‌نت در این محیط برابر PostgreSQL واقعی اجرا نشد (نه سرور، نه
+  Docker). کامپایل و تست واحد دارد، اما اولین اجرای واقعی باید روی پایگاه داده
+  خودتان انجام شود.
+- `dashboard_ui/` و `search_engine/web/` همچنان به‌عنوان نمونه اولیه باقی هستند؛
+  تصمیم درباره سرنوشت آن‌ها همان تصمیم شماره ۶ سند اصلی است.
