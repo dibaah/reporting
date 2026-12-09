@@ -25,6 +25,7 @@ header date of a few files still carries last year's date.
 from __future__ import annotations
 
 import datetime as dt
+from decimal import Decimal
 import re
 from typing import Any
 
@@ -407,3 +408,36 @@ class _Walker:
             first_value = first_value or t
         if parts:
             self.line(area, first_value, " ; ".join(parts), r, extra={"kind": "shutdown"})
+
+
+def metrics_for_lines(lines) -> list[ParsedMetric]:
+    """Rebuild the metrics of a report from its stored lines (used after a report is edited or entered by hand).
+    Gives the same metrics as the parser derives from the workbook (see tests: parity on all sample files)."""
+    out: list[ParsedMetric] = []
+    for ln in lines:
+        section, label, text = (ln.section or ""), clean(ln.label), clean(ln.text)
+        low = section.lower()
+        kind = (ln.extra or {}).get("kind")
+        if kind in ("activity", "wr_wo", "shutdown") or low in ("crew", "activity report", "report activity"):
+            continue
+        value = ln.numeric_value
+        if isinstance(value, Decimal):
+            value = _num(str(value))
+        if low == "storage tank level":
+            if value is not None:
+                out.append(ParsedMetric("tank level", value, label or None, ln.unit or "%"))
+        elif low == "gas flow":
+            if value is not None:
+                out.append(ParsedMetric("gas flow", value, label or None, ln.unit))
+        elif low == "remark":
+            for m in EXPORT_RATE.finditer(text):
+                unit = re.sub(r"\s+", "", m.group("unit") or "")
+                out.append(ParsedMetric(clean(m.group("name")), _num(m.group("num")), None, "bbl/day" if unit.lower() in ("", "bbl") else unit))
+        else:
+            if value is not None and label:
+                out.append(ParsedMetric(label, value, section or None, ln.unit))
+            for cell in (c.strip() for c in text.split(" ; ")):
+                mc = measure(cell) if cell else None
+                if mc:
+                    out.append(ParsedMetric(mc[0], mc[1], (label if value is None and label else section) or None, mc[2]))
+    return out

@@ -17,6 +17,15 @@ from database.models import (
 )
 
 from .highlight import highlight_html, query_terms
+from .report_form import display_rows
+
+def _json_num(v):
+    """Numeric columns come back as Decimal, which JSON turns into a string: send real numbers."""
+    if v is None:
+        return None
+    f = float(v)
+    return int(f) if f.is_integer() else f
+
 
 MODES = ("fulltext", "partial")
 MAX_LIMIT = 200
@@ -111,9 +120,10 @@ def get_report(session: Session, report_id: int) -> dict | None:
         "id": rep.id, "report_type": rt.name, "report_date": rep.report_date, "shift": rep.shift,
         "header": header, "warnings": parser.get("warnings", []),
         "source": {"file_name": sf.file_name, "origin": sf.origin, "path": sf.path, "received_at": sf.received_at},
+        "groups": display_rows(lines),
         "lines": [
             {"id": l.id, "line_no": l.line_no, "section": l.section, "label": l.label, "text": l.text,
-             "numeric_value": l.numeric_value, "unit": l.unit, "extra": l.extra}
+             "numeric_value": _json_num(l.numeric_value), "unit": l.unit, "extra": l.extra}
             for l in lines
         ],
     }

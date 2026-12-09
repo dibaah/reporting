@@ -10,6 +10,7 @@
   <header class="topbar">
     <div class="brand"><span class="chip">RI</span><span class="brand-title">Report Intelligence</span></div>
     <div class="topbar-actions">
+      <span id="adminInfo" class="muted admin-info"></span><button id="adminBtn" class="btn small topbar-btn" type="button">Admin login</button>
       <button id="themeBtn" class="icon-btn" title="Dark / light mode" aria-label="Toggle dark mode">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
@@ -46,20 +47,21 @@
       <div class="pager"><button id="prev" class="btn" disabled>Previous</button><span id="pageInfo" class="muted"></span><button id="next" class="btn" disabled>Next</button></div>
     </section>
     <section id="settingsPanel" class="panel" hidden>
-      <h2>Shift defaults</h2><p class="muted">Set the default supervisor and crew lists for Shift A, B and C.</p>
-      <form id="settingsForm"><div id="presetRows"></div><div class="manual-actions"><span id="settingsStatus" class="status"></span><button class="btn primary" type="submit">Save Settings</button></div></form>
+      <h2>Crew shifts</h2><p class="muted">The crew shifts offered in a new report, each with its default supervisor, CCR members and site members. The code is a letter or a short name (A, B, C, D ...).</p>
+      <p id="settingsHint" class="muted"></p>
+      <form id="settingsForm"><div id="presetRows"></div><div class="manual-actions"><button id="addCrew" class="btn small" type="button" hidden>Add crew shift</button><span id="settingsStatus" class="status"></span><button id="saveSettings" class="btn primary" type="submit" hidden>Save Settings</button></div></form>
     </section>
   </main>
 
   <div id="overlay" class="overlay" hidden></div>
   <aside id="drawer" class="drawer" hidden aria-label="Report">
-    <div class="drawer-head"><div><div id="dTitle" class="drawer-title"></div><div id="dSub" class="muted"></div></div><div class="report-nav"><button id="reportPrev" class="btn small">Previous</button><button id="reportNext" class="btn small">Next</button><button id="editReport" class="btn small">Edit</button><button id="dClose" class="icon-btn" aria-label="Close">✕</button></div></div>
+    <div class="drawer-head"><div><div id="dTitle" class="drawer-title"></div><div id="dSub" class="muted"></div></div><div class="report-nav"><button id="reportPrev" class="btn small">Previous</button><button id="reportNext" class="btn small">Next</button><button id="editReport" class="btn small" hidden>Edit</button><button id="deleteReport" class="btn small danger" hidden>Delete</button><button id="dClose" class="icon-btn" aria-label="Close">✕</button></div></div>
     <div id="dHeader" class="kv"></div>
     <div id="dSections" class="drawer-body"></div>
   </aside>
   <div id="newOverlay" class="overlay" hidden></div>
   <aside id="newDrawer" class="drawer" hidden aria-label="New Report">
-    <div class="drawer-head"><div><div class="drawer-title">New 12H Report</div><div class="muted">Enter the shift report using the CTEP template.</div></div><button id="newClose" class="icon-btn" aria-label="Close">✕</button></div>
+    <div class="drawer-head"><div><div class="drawer-title">New 12H Report</div><div class="muted drawer-sub">Enter the shift report using the CTEP template.</div></div><button id="newClose" class="icon-btn" aria-label="Close">✕</button></div>
     <form id="newForm" class="new-report-form">
       <div class="manual-header">
         <label>Report Type<select name="report_type"><option value="12H">12H</option><option value="Biweekly" disabled>Biweekly (template pending)</option><option value="Monthly" disabled>Monthly (template pending)</option></select></label>
@@ -72,6 +74,12 @@
       <div class="manual-actions"><span id="newError" class="status error"></span><button class="btn primary" type="submit">Save Report</button></div>
     </form>
   </aside>
+  <div id="loginOverlay" class="overlay" hidden></div>
+  <form id="loginBox" class="login-box" hidden>
+    <h2>Admin login</h2><p id="loginHint" class="muted"></p>
+    <label>Password<input id="loginPassword" type="password" autocomplete="current-password"></label>
+    <div class="manual-actions"><span id="loginError" class="status error"></span><span><button id="loginCancel" class="btn" type="button">Cancel</button> <button class="btn primary" type="submit">Log in</button></span></div>
+  </form>
   <script src="/static/app.js"></script>
 </body>
 </html>

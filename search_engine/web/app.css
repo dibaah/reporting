@@ -95,3 +95,19 @@ mark { background: var(--mark); color: var(--mark-text); border-radius: 3px; pad
 .btn.small { padding: 6px 9px; }
 @media (max-width: 700px) { main { padding: 14px; } .topbar { padding: 14px; } }
 @media (max-width: 700px) { .manual-header { grid-template-columns: 1fr; } .manual-row { grid-template-columns: 1fr 1fr; } .preset-grid { grid-template-columns: 1fr; } .report-nav .btn { padding: 5px; } }
+
+/* admin login, activity rows, crew list */
+.topbar-btn { background: rgba(255,255,255,.15); color: #fff; border-color: transparent; }
+.admin-info { color: #fff; margin-right: 8px; font-weight: 600; }
+.login-box { position: fixed; z-index: 40; top: 22%; left: 50%; transform: translateX(-50%); width: min(380px, 92vw); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.login-box[hidden], #loginOverlay[hidden] { display: none; }
+#loginOverlay { z-index: 39; }
+.login-box h2 { margin: 0 0 6px; font-size: 16px; }
+.login-box label { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+.login-box input { border: 1px solid var(--line); border-radius: 5px; padding: 8px; background: var(--panel); color: var(--text); font: inherit; }
+.manual-row.activity { grid-template-columns: 64px 1fr 36px; }
+.manual-row input[readonly] { background: var(--head-bg); }
+.wr-note { color: var(--accent); font-size: 11.5px; margin-top: 2px; }
+.crew-block h2 input { width: 56px; margin: 0 8px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--text); font: inherit; font-weight: 600; text-transform: uppercase; }
+.crew-block h2 .btn { float: right; }
+.preset-grid textarea:disabled { opacity: .75; }
