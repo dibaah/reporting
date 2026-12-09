@@ -3,8 +3,8 @@
 > **READ THIS FILE FIRST** before doing any work on this repository.
 > **UPDATE THIS FILE** whenever you complete a meaningful piece of work.
 
-**Last updated:** 2026-12-08  
-**Updated by:** Grok (initial version), Claude (Bolt sandbox), Perplexity (Phase 7–9)
+**Last updated:** 2026-12-09  
+**Updated by:** Claude 
 
 ---
 
@@ -69,6 +69,12 @@ Older detailed plan: `materplanv3.md`
 - [x] CLI + small API + preview web page (`search_engine/`)
 - [x] Full-text (simple config) + partial/trigram support
 - [x] Preview UI has dark/light mode and basic report viewer
+
+### Phase 4b — Preview write side (search_engine/, NOT the final dashboard)
+- [x] Admin login (single ADMIN_PASSWORD, signed cookie, throttling), New/Edit/Delete report,
+  diff-based edit (no data loss), crew presets setting, host/origin guards
+- [x] tools/run_preview.py, check_update.bat, tools/ui_smoke, docs/UPDATE_CHECKLIST.md
+- NOTE: .NET plugin has none of this yet. Hard delete conflicts with rule "no hard deletes".
 
 ### Phase 5 – Live Outlook Importer
 - [x] Supports Microsoft Graph, desktop Outlook (pywin32), and `.eml` folder
@@ -251,3 +257,20 @@ When you finish a task:
   `dotnet/deploy/README.md`.
 - Checked all screens in a browser against a local PostgreSQL with synthetic data. Phase 9 Windows
   service parts are syntax-checked only; the first run must happen on the server.
+### Phase 4b — Preview write side (search_engine/, NOT the final dashboard)
+- [x] Admin login (single ADMIN_PASSWORD, signed cookie, throttling), New/Edit/Delete report,
+  diff-based edit (no data loss), crew presets setting, host/origin guards
+- [x] tools/run_preview.py, check_update.bat, tools/ui_smoke, docs/UPDATE_CHECKLIST.md
+- NOTE: .NET plugin has none of this yet. Hard delete conflicts with rule "no hard deletes".
+
+### Known gaps (2026-12-09) claude
+- No users/positions/departments tables; roles live in appsettings (Phase 10-lite needed first)
+- No Administration UI in host (plugin switches only via API)
+- No report.create/edit/delete/import/export permissions; no data-scope per position
+- Rule 10 is a TARGET, not current state (local cookie login is active)
+
+### Decisions (2026-12-09) claude
+- Report types renamed: 12H→CTEP Daily Report, Biweekly→Abnormal Event Report, Monthly→PMR Report
+  (migration 0005; Abnormal/PMR templates come later)
+- Super admin = host-level (is_super_admin); plugin admins per plugin; permissions granular
+- Delete = soft delete; purge = super admin only; write logic stays in Python behind the host
