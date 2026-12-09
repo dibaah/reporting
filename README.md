@@ -76,7 +76,7 @@ python -m search_engine.cli "\"no leak\" -detector"      # exact phrase, exclusi
 **Preview web page** (no build step): `python -m search_engine.api` then open http://127.0.0.1:8080
 Search page with filters (type, dates, equipment), highlighted hits and a side panel showing the
 whole report with every line in its own row; Reports page to browse by type and date; summary
-cards; dark/light mode; press `/` to jump to the search box. It has no login and listens on this
+cards; dark/light mode; press `/` to jump to the search box. Reading needs no login; it listens on this
 computer only. It is a preview of the Report plugin, not the final dashboard
 (see `docs/plugin_architecture.md`).
 
@@ -197,6 +197,28 @@ full line-by-line result: `python -m parser_engine.cli --json "<file>.xlsx"`.
 **Real files in the tests.** Put copies of real reports in `tests/real_samples\` (git-ignored) and `pytest` also checks them.
 **This repository is public: never commit real reports** (they contain names and production figures). Make the repository
 private on GitHub (Settings > General > Danger Zone > Change visibility) if you want to keep operational data out of public view.
+
+## Preview web page: New report, Edit, Delete, crew list (admin)
+`python tools/run_preview.py` (or double-click `run_preview.bat`) updates the database, starts the page and opens the
+browser. After every update run `check_update.bat` first (see `docs/UPDATE_CHECKLIST.md`).
+
+| Who | May do |
+|---|---|
+| anybody | read and search reports, enter a **new** report |
+| admin (password `ADMIN_PASSWORD` in `.env`) | **edit** a report, **delete** a report completely, change the crew list |
+
+- **The four groups** shown and edited: Report Activity, GTG & Power Plant, Storage Tanks Levels, Other (HC/LC well numbers, WD,
+  HP/LP flare stack drain volumes, LC/HC export rates). Every other line of an imported report stays in the database untouched.
+- **Edit changes only what was changed.** Pressing Save without a change changes nothing; item numbers, WR/WO links and every
+  hidden line survive. Editing a value updates the report's metrics too.
+- **New report:** the report type list (12H now; Biweekly and Monthly need a document-number prefix first), the Doc No is
+  generated (`CWRS-YYYYMMDD` + `D`/`N`), the supervisor and crew lists come from the crew shift chosen in Settings, and the rows
+  follow the imported report (item, remarks, value, unit). A second report for the same type, date and shift is refused.
+- **Delete** removes the report, its lines, metrics, alerts, raw cells and its file record (so a corrupt file can be cleaned out);
+  a note is kept in `job_runs`. The Excel file on disk is not touched, so the importer will import it again if it runs on that folder.
+- **Safety:** only 127.0.0.1 / localhost are served; a page on another website cannot change data; the admin cookie is signed,
+  HttpOnly, SameSite=Strict and expires after 8 hours; 5 wrong passwords block login for 5 minutes. Real user logins come with
+  the .NET dashboard (Master Plan v4).
 
 ### Setup on Windows
 1. Install PostgreSQL 16 (include command line tools) and Python 3.12 (tick "Add to PATH").
