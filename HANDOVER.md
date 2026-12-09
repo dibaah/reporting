@@ -3,8 +3,8 @@
 > **READ THIS FILE FIRST** before doing any work on this repository.
 > **UPDATE THIS FILE** whenever you complete a meaningful piece of work.
 
-**Last updated:** 2026-12-04  
-**Updated by:** Grok (initial version), Claude (Bolt sandbox)
+**Last updated:** 2026-12-08  
+**Updated by:** Grok (initial version), Claude (Bolt sandbox), Perplexity (Phase 7–9)
 
 ---
 
@@ -84,9 +84,44 @@ Older detailed plan: `materplanv3.md`
 - [x] CLI fully working
 - [x] Not yet tested with real SMTP
 
+### Phase 7 — .NET host dashboard (`dotnet/`)
+- [x] Five projects: Abstractions (plugin contract), Core (registry, identity, audit), Web (host),
+  Plugins.Report, Tests
+- [x] Plugin registry with per-plugin on/off and feature switches (`Workflow`, `Signatures`,
+  `Notifications`, `Audit`, `Attachments`), stored in `data/plugin-states.json`
+- [x] Menu, home cards and permissions come from the plugin, not from the host
+- [x] Cookie sign-in behind `IIdentityProvider` (`LocalIdentityProvider`, PBKDF2-SHA256), permissions
+  instead of hard-coded roles, admin sees plugin switches
+- [x] Persian RTL shell without a build step (`wwwroot`), light/dark theme, guest layout
+- [x] Audit log as JSONL (`data/audit.jsonl`), snake_case API, 503 when the database is down
+
+### Phase 8 — Report plugin (`dotnet/src/Reporting.Plugins.Report`)
+- [x] Search (full-text and partial) on the existing `report.search_report_lines`, `*_html` built
+  server-side with only `<mark>`
+- [x] Report list with type/date filters and a line-by-line viewer
+- [x] Alerts with status/severity filters, acknowledge with a note (`report.alerts.ack` is separate
+  from the read permission), jump to the source report
+- [x] Keywords: add or update the same row, word/phrase/regex, severity, channel, activate/deactivate
+- [x] Failed files queue with resolve
+- [x] Settings screen over `report.app_settings` with server-side validation (positive integers,
+  `HH:MM`, known keys only) and bilingual labels
+- [x] Bilingual UI (Persian/English): every label lives in `wwwroot/app.js` in two packs, the
+  `فارسی / English` button flips `<html lang/dir>`, CSS uses logical properties, and plugins,
+  menu items, cards, permissions and the sign-in provider supply their own English labels
+- [x] Worker status panel (`report.report_jobs`)
+
+### Phase 9 — Deployment (`dotnet/deploy/`)
+- [x] `publish-host.ps1`, `install-host-service.ps1` (sc.exe, service environment, ACLs),
+  `install-worker-tasks.ps1` (Scheduled Tasks for live importer, alert service, nightly backup)
+- [x] `backup-report-db.ps1` (pg_dump custom format, `pg_restore --list` verification, retention)
+  and `restore-report-db.ps1` (guarded restore, typed confirmation for a live database)
+- [x] File logging for the service (`logs/host-YYYYMMDD.log`, 14 days) and `/api/health`
+- [x] Persian operations guide: `dotnet/deploy/README.md`
+
 ### Other
 - [x] Preview web UI exists in `search_engine/web/` (this is **not** the final dashboard)
-- [x] `dashboard_ui/` is only a Vite + React scaffold (almost empty)
+- [x] `dashboard_ui/` is only a Vite + React scaffold (almost empty) — the final dashboard is
+  `dotnet/`, not this scaffold
 
 ---
 
@@ -94,9 +129,9 @@ Older detailed plan: `materplanv3.md`
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 7 | .NET Host Dashboard (ASP.NET Core, AIMS look, Windows login, plugin registry, theme) | Not started |
-| 8 | Report Plugin (Search, Viewer, Alerts UI, Keywords, Failed files, Settings) | Not started |
-| 9 | Backup service + Windows services + proper deployment | Not started |
+| 7 | .NET Host Dashboard (ASP.NET Core, AIMS look, Windows login, plugin registry, theme) | Done in `dotnet/` — cookie login behind `IIdentityProvider`, plugin registry with feature switches, bilingual shell (Persian RTL / English LTR with a language switch), light/dark. Windows/AD login is still one implementation swap (open decision) |
+| 8 | Report Plugin (Search, Viewer, Alerts UI, Keywords, Failed files, Settings) | Done in `dotnet/src/Reporting.Plugins.Report` — checked against a live PostgreSQL 18 with synthetic data; not yet against your real database |
+| 9 | Backup service + Windows services + proper deployment | Scripts and guide in `dotnet/deploy/`; backup and restore exercised end to end on PostgreSQL; service/Task scripts still need their first real run on Windows |
 | 10+ | Departments/roles, Workflow engine, FCR plugin | Future |
 
 ---
@@ -131,6 +166,8 @@ Older detailed plan: `materplanv3.md`
 | `search_engine/` | Working search + preview UI |
 | `alert_service/` | Alert engine + CLI |
 | `ingestion_engine/` | Historical + live importers |
+| `dotnet/` | **The dashboard**: host, Report plugin, tests (Phases 7 and 8) |
+| `dotnet/deploy/` | Deployment, service/Task installers, backup and restore (Phase 9) |
 
 ---
 
@@ -153,12 +190,16 @@ When you finish a task:
 
 ---
 
-## 8. Recommended next steps (as of 2026-12-04)
+## 8. Recommended next steps (as of 2026-12-08)
 
-1. User should run Phase 0 inventory on the real archive.
-2. Add more real templates based on inventory results.
-3. Decide .NET technology choices (see Open Decisions in Master Plan v4).
-4. Start Phase 7 (Host) or Phase 8 (Report Plugin) depending on priority.
+1. Run the Phase 0 inventory on the real archive and add templates.
+2. Decide the identity provider: Windows/AD, Entra, or keep the local cookie login. Everything
+   else in the host is ready for either (one `IIdentityProvider` implementation).
+3. Run `dotnet/deploy/publish-host.ps1` and `install-host-service.ps1` once on the real server,
+   then a restore drill with `restore-report-db.ps1`.
+4. Point `ConnectionStrings:Report` at the real database and check one 12H report, one search and
+   one acknowledge there; everything so far ran on synthetic data.
+5. Add CSRF protection and sign-in rate limiting before the dashboard is exposed beyond the LAN.
 
 ---
 
@@ -182,3 +223,31 @@ When you finish a task:
   dark/light). Pages (Search, Reports, Alerts, Keywords, Failed files, Settings) not written yet.
 - A safe copy of the repo was made at `/home/project-safe` (outside this project).
 - No files in the Python backend were modified.
+
+### 2026-12-08 — Perplexity (Computer), bilingual UI
+- Made the dashboard bilingual: Persian and English packs in `wwwroot/app.js`, a language switch in
+  the top bar, `reporting-lang` in `localStorage` (default `en`), and `<html lang/dir>` flipping so
+  the whole layout mirrors. CSS now uses logical properties and no longer hard-codes `direction: rtl`.
+- Added English labels to the plugin contract (`DisplayNameEn`, `TitleEn`/`GroupEn`, `ValueEn`/
+  `HintEn`) and to the shell API (`title_en`, `group_en`, `value_en`, `hint_en`, `display_name_en`,
+  `provider_en`). Local users accept an optional `DisplayNameEn` in `Auth:Users`.
+- Write endpoints now return `{ code, field, error }`: the code is stable and the UI translates it,
+  the Persian `error` text stays for non-UI callers such as the Python workers.
+- Verified in a browser in both languages against the local PostgreSQL: sign-in page, menu, home
+  cards, all six report screens, report detail, search results, and the validation messages for an
+  invalid digest time and an invalid keyword. Sidebar direction, header wrapping and the settings
+  grid were fixed after the first pass. Tests unchanged: 58 passing.
+
+### 2026-12-08 — Perplexity (Computer)
+- Implemented Phase 7 host (`dotnet/`): plugin contract, registry with feature switches, local
+  identity behind `IIdentityProvider`, permission policies, audit JSONL, Persian RTL shell.
+- Implemented Phase 8 Report plugin screens and API: search, report list and line viewer, alerts
+  with acknowledge and note, keywords, failed files, settings, worker jobs.
+- Fixed three defects found while testing: camelCase request bodies were rejected, acknowledging an
+  alert was possible with the read-only permission, and saving a keyword created duplicate rows.
+- Added 45 unit tests (58 total) for input validation, tolerant JSON reading and the audit file.
+- Added Phase 9 deployment: publish/service/Task scripts, backup and restore scripts with a real
+  backup and restore round-trip on PostgreSQL 18, file logging and `/api/health`, and
+  `dotnet/deploy/README.md`.
+- Checked all screens in a browser against a local PostgreSQL with synthetic data. Phase 9 Windows
+  service parts are syntax-checked only; the first run must happen on the server.
