@@ -34,6 +34,9 @@ DEFAULT_SETTINGS = {
     "theme": ("system", "light | dark | system"),
 }
 
+ROLES = ["Deputy Manager", "Site Supervisor", "Wellsite Supervisor", "Site Operator",
+         "Wellsite Operator", "Production Coordinator", "Process Engineer", "Asset Engineer",
+         "Process Head"]
 
 def run() -> dict:
     added = {"report_types": 0, "settings": 0}
@@ -50,6 +53,12 @@ def run() -> dict:
                 .returning(AppSetting.key)
             )
             added["settings"] += 1 if res.first() is not None else 0
+            added["roles"] = 0
+            for name in ROLES:
+            res = s.execute(
+                text("INSERT INTO platform.roles (name, name_en) VALUES (:n, :n) "
+                     "ON CONFLICT (name) DO NOTHING RETURNING id"), {"n": name})
+            added["roles"] += 1 if res.first() is not None else 0
     return added
 
 

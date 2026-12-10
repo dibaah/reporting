@@ -274,3 +274,7 @@ When you finish a task:
   (migration 0005; Abnormal/PMR templates come later)
 - Super admin = host-level (is_super_admin); plugin admins per plugin; permissions granular
 - Delete = soft delete; purge = super admin only; write logic stays in Python behind the host
+- Roles: a user may hold several roles; permissions are the union.
+- "Shut down" access = permission to view the Abnormal Event Report type.
+- Report delete = permanent removal (report.delete / report.delete.bulk), optional "ignore this file".
+- Phase 10-lite tables live in schema `platform` (migration 0006); 9 roles seeded with no permissions.
