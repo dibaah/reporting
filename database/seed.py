@@ -9,9 +9,9 @@ from database.models import AppSetting, ReportType
 
 REPORT_TYPES = [
     # expected_schedule stays NULL until Phase 0 confirms the real arrival times.
-    {"name": "12H", "frequency": "12h", "expected_schedule": None},
-    {"name": "Biweekly", "frequency": "biweekly", "expected_schedule": None},
-    {"name": "Monthly", "frequency": "monthly", "expected_schedule": None},
+    {"name": "CTEP Daily Report", "frequency": "12h", "expected_schedule": None},
+    {"name": "Abnormal Event Report", "frequency": "biweekly", "expected_schedule": None},
+    {"name": "PMR Report", "frequency": "monthly", "expected_schedule": None},
 ]
 
 DEFAULT_SETTINGS = {
